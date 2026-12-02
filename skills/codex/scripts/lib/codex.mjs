@@ -20,6 +20,7 @@
  *   rejectCompletion: (error: unknown) => void,
  *   finalTurn: Turn | null,
  *   completed: boolean,
+ *   inferredCompletion: boolean,
  *   finalAnswerSeen: boolean,
  *   pendingCollaborations: Set<string>,
  *   activeSubagentTurns: Set<string>,
@@ -407,6 +408,7 @@ function createTurnCaptureState(threadId, options = {}) {
     rejectCompletion,
     finalTurn: null,
     completed: false,
+    inferredCompletion: false,
     finalAnswerSeen: false,
     pendingCollaborations: new Set(),
     activeSubagentTurns: new Set(),
@@ -456,6 +458,7 @@ function completeTurn(state, turn = null, options = {}) {
   }
 
   if (options.inferred) {
+    state.inferredCompletion = true;
     emitProgress(state.onProgress, "Turn completion inferred after the main thread finished and subagent work drained.", "finalizing");
   }
 
@@ -1672,6 +1675,28 @@ export async function interruptAppServerTurn(cwd, { threadId, turnId, backend = 
   }
 }
 
+// On a lost ACK or inferred completion the turn may still be running. Check
+// the owning server before archiving. Cleanup must never replay a paid turn.
+export async function captureCompanionTurn(client, threadId, start, options) {
+  let state;
+  try {
+    state = await captureTurn(client, threadId, start, options);
+    return state;
+  } finally {
+    if (options.archiveAfterTurn) {
+      try {
+        const confirmed = state && !state.inferredCompletion;
+        const idle = confirmed || (await client.request("thread/read", { threadId }, { timeoutMs: 3000 })).thread.status.type === "idle";
+        if (idle) await client.request("thread/archive", { threadId });
+      } catch (error) {
+        const message = `Could not confirm archival of Codex thread ${threadId}: ${error.message}`;
+        if (options.onProgress) emitProgress(options.onProgress, message, "finalizing");
+        else process.stderr.write(`${message}\n`);
+      }
+    }
+  }
+}
+
 export async function runAppServerReview(cwd, options = {}) {
   const availability = getCodexAvailability(cwd);
   if (!availability.available) {
@@ -1683,7 +1708,7 @@ export async function runAppServerReview(cwd, options = {}) {
     const thread = await startThread(client, cwd, {
       model: options.model,
       sandbox: "read-only",
-      ephemeral: true,
+      ephemeral: false,
       threadName: options.threadName,
       effort: options.effort
     });
@@ -1693,7 +1718,7 @@ export async function runAppServerReview(cwd, options = {}) {
       ...brokerEndpointOf(client)
     });
 
-    const turnState = await captureTurn(
+    const turnState = await captureCompanionTurn(
       client,
       sourceThreadId,
       () =>
@@ -1706,6 +1731,7 @@ export async function runAppServerReview(cwd, options = {}) {
         }),
       {
         onProgress: options.onProgress,
+        archiveAfterTurn: true,
         onResponse(response, state) {
           if (response.reviewThreadId) {
             state.threadIds.add(response.reviewThreadId);
@@ -1737,6 +1763,7 @@ export async function runAppServerTurn(cwd, options = {}) {
 
   return withAppServer(cwd, async (client) => {
     let threadId;
+    let archiveAfterTurn = options.archiveAfterTurn;
 
     if (options.resumeThreadId) {
       emitProgress(options.onProgress, `Resuming thread ${options.resumeThreadId}.`, "starting");
@@ -1747,6 +1774,7 @@ export async function runAppServerTurn(cwd, options = {}) {
         onProgress: options.onProgress
       });
       threadId = response.thread.id;
+      archiveAfterTurn &&= response.thread.name?.startsWith(TASK_THREAD_PREFIX);
     } else {
       emitProgress(options.onProgress, "Starting Codex task thread.", "starting");
       const response = await startThread(client, cwd, {
@@ -1768,7 +1796,7 @@ export async function runAppServerTurn(cwd, options = {}) {
       throw new Error("A prompt is required for this Codex run.");
     }
 
-    const turnState = await captureTurn(
+    const turnState = await captureCompanionTurn(
       client,
       threadId,
       () =>
@@ -1779,7 +1807,7 @@ export async function runAppServerTurn(cwd, options = {}) {
           effort: options.effort ?? null,
           outputSchema: options.outputSchema ?? null
         }),
-      { onProgress: options.onProgress }
+      { onProgress: options.onProgress, archiveAfterTurn }
     );
 
     return {
@@ -2068,18 +2096,16 @@ export async function findLatestTaskThread(cwd) {
   }
 
   return withAppServer(cwd, async (client) => {
-    const response = await client.request("thread/list", {
-      cwd,
-      limit: 20,
-      sortKey: "updated_at",
-      sourceKinds: ["appServer"],
-      searchTerm: TASK_THREAD_PREFIX
-    });
-
-    return (
-      response.data.find((thread) => typeof thread.name === "string" && thread.name.startsWith(TASK_THREAD_PREFIX)) ??
-      null
-    );
+    const matches = [];
+    for (const archived of [false, true]) {
+      const response = await client.request("thread/list", {
+        cwd, archived, limit: 20, sortKey: "updated_at",
+        sourceKinds: ["appServer"], searchTerm: TASK_THREAD_PREFIX
+      });
+      const match = response.data.find(thread => thread.name?.startsWith(TASK_THREAD_PREFIX));
+      if (match) matches.push(match);
+    }
+    return matches.sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null;
   });
 }
 

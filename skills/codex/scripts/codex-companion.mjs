@@ -478,7 +478,7 @@ function findLatestResumableTaskJob(jobs) {
   return (
     jobs.find(
       (job) =>
-        job.jobClass === "task" &&
+        (job.jobClass === "task" || job.resumableReview) &&
         job.threadId &&
         job.status !== "queued" &&
         job.status !== "running"
@@ -538,7 +538,7 @@ async function resolveLatestTrackedTaskThread(cwd, options = {}) {
   const sessionId = getCurrentClaudeSessionId();
   const jobs = sortJobsNewestFirst(listJobs(workspaceRoot)).filter((job) => job.id !== options.excludeJobId);
   const visibleJobs = filterJobsForCurrentClaudeSession(jobs);
-  const activeTask = visibleJobs.find((job) => job.jobClass === "task" && (job.status === "queued" || job.status === "running"));
+  const activeTask = visibleJobs.find((job) => (job.jobClass === "task" || job.resumableReview) && (job.status === "queued" || job.status === "running"));
   if (activeTask) {
     throw new Error(`Task ${activeTask.id} is still running. Use \`status\` before continuing it.`);
   }
@@ -569,6 +569,7 @@ async function executeReviewRun(request) {
     const reviewTarget = validateNativeReviewRequest(target, focusText);
     const result = await runAppServerReview(request.cwd, {
       target: reviewTarget,
+      threadName: buildPersistentTaskThreadName(reviewName),
       model: request.model,
       effort: request.effort,
       onProgress: request.onProgress
@@ -628,6 +629,9 @@ async function executeReviewRun(request) {
     effort: request.effort,
     sandbox: "read-only",
     outputSchema: readOutputSchema(REVIEW_SCHEMA),
+    persistThread: true,
+    archiveAfterTurn: true,
+    threadName: buildPersistentTaskThreadName(reviewName),
     onProgress: request.onProgress
   });
   const parsed = parseStructuredOutput(result.finalMessage, {
@@ -720,6 +724,7 @@ async function executeTaskRun(request) {
     sandbox: request.write ? "workspace-write" : "read-only",
     onProgress: request.onProgress,
     persistThread: true,
+    archiveAfterTurn: true,
     newThreadVia: request.newThreadVia ?? "cli",
     threadName: resumeThreadId ? null : buildPersistentTaskThreadName(request.prompt || DEFAULT_CONTINUE_PROMPT)
   });
@@ -915,9 +920,9 @@ export async function resolveTaskBackend(requested, threadId, deps = {}) {
   return threadId && (await (deps.isThreadOwnedByDesktop ?? isThreadOwnedByDesktop)(threadId)) ? "desktop" : "cli";
 }
 
-// Review threads are ephemeral, so a follow-up on review findings has nothing to resume.
+// Reviews created by older versions have no persistent thread.
 const NO_TASK_THREAD_MESSAGE =
-  "No previous Codex task thread was found for this repository. A review leaves no thread to resume: " +
+  "No previous Codex task thread was found for this repository. For an older ephemeral review, " +
   "start a fresh `task` whose prompt restates the findings to act on.";
 
 function readTaskPrompt(cwd, options, positionals) {
@@ -1163,6 +1168,7 @@ async function handleReviewCommand(argv, config) {
     jobClass: "review",
     summary: metadata.summary
   });
+  job.resumableReview = true;
   const request = {
     kind: "review",
     cwd,

@@ -19,6 +19,10 @@ import type {
   ThreadSetNameResponse,
   ThreadStartParams as RawThreadStartParams,
   ThreadStartResponse,
+  ThreadReadParams,
+  ThreadReadResponse,
+  ThreadArchiveParams,
+  ThreadArchiveResponse,
   ThreadUnarchiveParams,
   ThreadUnarchiveResponse,
   Turn,
@@ -60,6 +64,8 @@ export interface AppServerMethodMap {
   initialize: { params: InitializeParams; result: InitializeResponse };
   "thread/start": { params: ThreadStartParams; result: ThreadStartResponse };
   "thread/resume": { params: ThreadResumeParams; result: ThreadResumeResponse };
+  "thread/read": { params: ThreadReadParams; result: ThreadReadResponse };
+  "thread/archive": { params: ThreadArchiveParams; result: ThreadArchiveResponse };
   "thread/unarchive": { params: ThreadUnarchiveParams; result: ThreadUnarchiveResponse };
   "thread/name/set": { params: ThreadSetNameParams; result: ThreadSetNameResponse };
   "thread/list": { params: ThreadListParams; result: ThreadListResponse };

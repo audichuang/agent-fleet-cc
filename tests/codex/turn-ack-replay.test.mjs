@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import "./helpers.mjs"; // hermetic env isolation (side-effect import)
 import {
+  captureCompanionTurn,
   captureTurn,
   extractTurnIdFromStartResponse,
   resolveFinalMessage
@@ -251,4 +252,21 @@ test("resolveFinalMessage prefers lastAgentMessage, else surfaces a failed turn'
   // Completed turn with no captured message and no error -> prior empty-string behavior.
   assert.equal(resolveFinalMessage({ lastAgentMessage: "", finalTurn: { status: "completed" } }), "");
   assert.equal(resolveFinalMessage({ lastAgentMessage: "", finalTurn: null }), "");
+});
+
+test("lost turn ACK archives only a confirmed idle thread and preserves the original failure", async () => {
+  for (const status of ["idle", "active", "unavailable"]) {
+    const client = makeFakeClient();
+    const calls = [];
+    client.request = async method => {
+      calls.push(method);
+      if (status === "unavailable") throw new Error("disconnected");
+      return { thread: { status: { type: status } } };
+    };
+    const start = async () => { throw new Error("lost turn ACK"); };
+    await assert.rejects(captureCompanionTurn(client, "thread1", start, {
+      archiveAfterTurn: true, onProgress() {}
+    }), /lost turn ACK/);
+    assert.deepEqual(calls, status === "idle" ? ["thread/read", "thread/archive"] : ["thread/read"]);
+  }
 });

@@ -372,8 +372,23 @@ rl.on("line", (line) => {
         break;
       }
 
+      case "thread/read": {
+        const thread = ensureThread(state, message.params.threadId);
+        send({ id: message.id, result: { thread: buildThread(thread) } });
+        break;
+      }
+
+      case "thread/archive":
+      case "thread/unarchive": {
+        const thread = ensureThread(state, message.params.threadId);
+        thread.archived = message.method === "thread/archive";
+        saveState(state);
+        send({ id: message.id, result: {} });
+        break;
+      }
+
       case "thread/list": {
-        let threads = state.threads.slice();
+        let threads = state.threads.filter(thread => Boolean(thread.archived) === Boolean(message.params.archived));
         if (message.params.cwd) {
           threads = threads.filter((thread) => thread.cwd === message.params.cwd);
         }
@@ -391,6 +406,7 @@ rl.on("line", (line) => {
         }
         const thread = ensureThread(state, message.params.threadId);
         thread.updatedAt = now();
+        if (thread.archived) throw new Error("session " + thread.id + " is archived. Run " + String.fromCharCode(96) + "codex unarchive " + thread.id + String.fromCharCode(96) + " to unarchive it first.");
         thread.wireResume = { sandbox: message.params.sandbox ?? null, approvalPolicy: message.params.approvalPolicy ?? null, excludeTurns: message.params.excludeTurns ?? null };
         saveState(state);
         send({ id: message.id, result: { thread: buildThread(thread), model: message.params.model || "gpt-5.4", modelProvider: "openai", serviceTier: null, cwd: thread.cwd, approvalPolicy: "never", sandbox: { type: "readOnly", access: { type: "fullAccess" }, networkAccess: false }, reasoningEffort: null } });

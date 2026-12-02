@@ -455,12 +455,18 @@ test("task --resume-last resumes the latest persisted task thread", () => {
   });
   assert.equal(firstRun.status, 0, firstRun.stderr);
 
+  const readThreads = () => JSON.parse(fs.readFileSync(path.join(binDir, "fake-codex-state.json"), "utf8")).threads;
+  assert.equal(readThreads()[0].archived, true);
+  assert.equal(readThreads()[0].ephemeral, false);
+
   const result = run("node", [SCRIPT, "task", "--resume-last", "follow up"], {
     cwd: repo,
     env: buildEnv(binDir)
   });
 
   assert.equal(result.status, 0, result.stderr);
+  assert.equal(readThreads().length, 1);
+  assert.equal(readThreads()[0].archived, true);
   assert.equal(result.stdout, "Resumed the prior run.\nFollow-up prompt accepted.\n");
 });
 
