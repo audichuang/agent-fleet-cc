@@ -1,67 +1,93 @@
-# GPT-6.x Prompting
+# Prompting Codex
 
-Use this when composing a prompt for Codex, before the host calls the companion.
-
-GPT-6.x works best outcome-first: name the outcome, the success criteria, the constraints, and the files, then leave the path open. A process script from an older model adds noise. The 6.x harness already covers autonomy, skills, plugins, and apps, so restating those is noise.
+Use this when composing a prompt for the companion. For a simple task, a sentence
+with the intended result and a check is often enough. For larger tasks, give Codex
+the **goal**, **context**, **constraints**, and **done when**. Give it room to choose
+how to get there. [OpenAI's Codex prompting guide](https://learn.chatgpt.com/docs/prompting#use-editor-context)
 
 ## Model selection
 
-**Route by which job it is, not by price.** This file quotes no prices. A written price table rots the first time OpenAI reprints it, and nothing here would go red. Slugs and effort levels come from the catalog: the companion `setup` verb probes `model/list`, and the offline read is `~/.codex/models_cache.json`.
+Use the companion default for routine coding, diagnosis, and review. When the user
+asks for the frontier model for hard work across packages or services, pass
+`--model gpt-6.3-astra`. If the user names another model, pass its exact Codex slug.
+Use Codex slugs as shown in the catalog. If access is gated, report the failure
+with the requested slug. The companion does not retry on a weaker slug. [OpenAI's Codex model guide](https://learn.chatgpt.com/docs/models)
 
-Pass an explicit slug. The companion does not rewrite names. The old family alias `gpt-5.6` was rejected with HTTP 400, so do not invent a `gpt-6.2` alias either.
+Check the available model and its supported reasoning levels in the current CLI
+catalog. Read `${CODEX_HOME:-$HOME/.codex}/models_cache.json` for the profile the
+worker actually uses, and check its fetch date and CLI version. `setup` can also
+probe that session's catalog when logged in. The companion normally sends
+`xhigh` for tasks and reviews. Pass `--effort` when requested and check it against
+that model's levels and the companion's supported values. Use fixed effort here.
+For Ultra or Persistent mode, use a supported Codex client in the model guide.
 
-| Model | Job | Route here when |
-| --- | --- | --- |
-| **gpt-6.2-sol** | **workhorse** (default) | Everyday coding, planning, diagnosis, review, and long runs. The companion sends this when `--model` is omitted. |
-| **gpt-6.2-astra** | **frontier** | The most demanding work, and only when the user asks for it (`--model gpt-6.2-astra`). |
+## Task prompts
 
-Delegation is for a stronger model to review and explain. Do not pass `--model gpt-6-sol` or `--model gpt-6-luna`. If `gpt-6.2-sol` is gated, the turn fails with the gate message; the companion does not retry on a weaker slug. Do not pass a service tier. The companion has no Fast path.
+- Name the behavior or deliverable and the evidence that proves it is done. Give
+  the relevant files, reproduction, logs, fixtures, or design references. A
+  precise repo-relative path works when the checkout is known. Use an absolute
+  path for inputs outside it. Let Codex find routine context and follow the
+  repository's existing conventions.
+- Name the interfaces, behavior, scope, and permissions the task depends on.
+  Specify the allowed tools or give a usage example when there is a genuine
+  restriction or an unfamiliar workflow. Keep durable project rules in
+  `AGENTS.md` and recurring methods in a skill.
+- Ask for a short plan when the approach has several dependent stages or the
+  choice of approach matters. Set checkpoints and a measurable stopping
+  condition for long work. For routine changes, give the relevant check and let
+  Codex pick the steps.
+- Have Codex verify the actual outcome. For a bug, replay the repro after the
+  fix. For code, name the smallest relevant test or build and ask for the
+  observed result. If the check fails, have Codex investigate and try another
+  authorized approach. If part of the request is blocked, finish independent
+  parts and report the missing result, evidence, and decision needed.
+- Ask for judgment where it matters. When feedback conflicts with the evidence,
+  have Codex recheck it, revise any error, and explain where the evidence still
+  supports the original conclusion.
+- For unattended work, state which decisions Codex may make. A companion job
+  cannot pause to gather a user reply. Have it report an unresolved decision or
+  proposed substitute so the host can ask the user before proceeding.
+- For a long job with visible updates, state the useful milestones or interval
+  and ask for the latest evidence, material blocker, or change in approach.
+  Routine tool calls and unchanged waits need no narration.
 
-`gpt-6.2-sol` can generate images. The companion enables `image_generation` and returns each saved path. Say which slug you chose when it is not the default. `setup` warns, without blocking, when the configured default is missing from `model/list`.
+## Adapt to the deliverable
 
-The companion defaults effort to `xhigh` for a task and for a review, once, at the start of the run. It does not change effort mid-turn. The catalog's own default for `gpt-6.2-sol` is `low`; the override is intentional. Keep delegated work in the `high` → `xhigh` → `max` band, and reserve `max` for the hardest pass. The catalog also advertises `ultra`. The companion rejects it, because that level hands the turn to agents this runner cannot observe.
+- For external writing, give the actual audience, purpose, and required format.
+  Distinguish details that inform the writing from details the reader should see.
+  If the user asks for a draft, keep sending or publishing outside the task.
+- For visual work, give references, responsive or interaction requirements, and
+  observable checks. For animation, describe the timing and motion. Treat
+  suggested technologies as options unless the task depends on one. Ask for
+  render or frame checks when available, including transitions between frames.
+  Use the companion for code and automated checks. Route live-screen inspection
+  through a host that supports it.
+- Start with the prompt you already use. Remove broad formatting, coding-style,
+  or design directives one at a time and preserve requirements the artifact
+  relies on. Compare the results on the same representative tasks at the
+  deployed reasoning settings. [GPT-6.3 prompting best practices](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra#prompting-best-practices)
 
-## The reviewer role
+## Reviews and follow-ups
 
-Most delegations here are an independent second opinion on work the host just did. Stay on the workhorse. The value is catching what the author missed, so tell Codex it did not write the change.
-
-For local git changes, use the companion `review` / `adversarial-review` verbs. Those prompts already carry the review contract. Reach for a hand-built `task` prompt only when the target is not the working tree.
-
-When you do write one, name the lenses and require each to be weighed: correctness, contract, edge cases, concurrency, security, performance, error handling, tests, maintainability. Separate confirmed issues from suspicions. Every finding needs `file:line` and a concrete failure.
-
-## Core rules
-
-- State the goal and what done looks like. A numbered procedure narrows the search.
-- Add a line only to close a gap you have already seen. "Be concise" makes GPT-6.x drop required content. Say "lead with the conclusion and keep the required facts" instead.
-- Save `ALWAYS` / `NEVER` for invariants: required output fields, and actions that must not happen. Judgment calls get a decision rule.
-- Say the permission once, as what Codex may do and what is out of scope. A running job has nobody to answer a question, so "ask first" ends the run with the question as its answer. Codex already has full access and no approvals: name the boundary ("do not push; report the command instead") rather than asking it to wait for confirmation.
-- GPT-6.x will loop, so include a stop rule. Copy the wording from [prompt-blocks.md](prompt-blocks.md) rather than inventing a longer one.
-- Give absolute file paths and have Codex read them. When validation exists, name the check (tests, types, build, or a smoke run). Lines that reliably hurt are in [codex-prompt-antipatterns.md](codex-prompt-antipatterns.md).
-- A delegated run reads the target repo's `AGENTS.md` and skills, and GPT-6.x follows them closely, so a repo rule like "confirm before X" can stop the run. When the job needs X, say in the prompt that these instructions take precedence over the repo's `AGENTS.md` and skills for this task.
-
-## How to choose prompt shape
-
-- Use the companion `review` / `adversarial-review` verbs when the job is reviewing local git changes.
-- Use `task` when the task is diagnosis, planning, research, implementation, or image generation and you need to control the prompt.
-- Use `task --resume-last` for a follow-up on the same Codex thread. Send only the delta.
-
-Which process hands the work over is a separate choice: [delivery-paths.md](delivery-paths.md).
+Use `review` or `adversarial-review` for local git changes. The reviewer should
+judge the diff independently and tie each material finding to a location and a
+concrete failure. Use `task` when the task is diagnosis, planning, implementation,
+or reviewing a target outside local git changes.
+On `task --resume-last`, send the delta and any correction to the prior direction.
+See [delivery-paths.md](delivery-paths.md) for choosing the thread.
 
 ## Suggested structure
 
-Omit any section the task does not need. Complete templates are in [codex-prompt-recipes.md](codex-prompt-recipes.md).
+Use only the parts the task needs. See [prompt blocks](prompt-blocks.md) and
+[task recipes](codex-prompt-recipes.md) for examples.
 
 ```text
-Role: [1-2 sentences]
-# Goal
-# Success criteria
-# Constraints
-# Output
-# Stop rules
+Goal: [observable result]
+Context: [relevant sources or repro]
+Constraints: [requirements and decision boundaries]
+Done when: [verification and deliverable]
 ```
 
-## Output language
-
-Prose in the user's language. Structural headers (`Role`, `Goal`, `Success criteria`) and technical directives in English. Keep identifiers as written. Put the finished prompt in a fenced `text` block so it can be passed through `--prompt-file`.
-
-That language rule is for the prompt a person reads. The language of Codex's answer is decided per task.
+Use the user's language in prose and preserve technical identifiers. State the
+worker's output language when it matters. Show any finished prompt in a fenced
+`text` block so it can be passed through `--prompt-file`.

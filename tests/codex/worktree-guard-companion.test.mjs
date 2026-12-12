@@ -81,16 +81,20 @@ test("task: partial triplet is rejected (all-or-none)", () => {
 
 test("task: valid triplet passes the gate and enqueues the job (--background)", () => {
   const { dir, base } = makeRepo();
-  // branch is "feat" (from git init -b feat), base is the HEAD commit SHA
+  const binDir = fs.mkdtempSync(path.join(os.tmpdir(), "wtguard-bin-"));
+  installFakeCodex(binDir);
+  const env = buildEnv(binDir);
   const r = runTask(dir, [
     "--expected-worktree", dir,
     "--expected-branch", "feat",
     "--expected-base", base,
-    "--background"
-  ]);
-  assert.equal(r.status, 0, `expected exit 0 but got ${r.status}; stderr: ${r.stderr}`);
-  // renderQueuedTaskLaunch emits "started in the background" and the sentinel
-  assert.match(r.stdout, /started in the background|status=dispatched/i);
+    "--background", "--json"
+  ], env);
+  assert.equal(r.status, 0, r.stderr);
+  const { jobId, workspaceRoot } = JSON.parse(r.stdout);
+  assert.equal(fs.realpathSync(workspaceRoot), fs.realpathSync(dir));
+  const waited = runCmd("wait", dir, [jobId, "--timeout-ms", "15000"], env);
+  assert.equal(waited.status, 0, waited.stderr + waited.stdout);
 });
 
 test("task-worker: re-verifies expected from stored request, exits non-zero on mismatch", () => {

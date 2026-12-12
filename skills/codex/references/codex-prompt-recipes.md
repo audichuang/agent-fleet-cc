@@ -1,9 +1,8 @@
 # Codex task prompts — GPT-6.x recipes
 
-Use these as starting templates for Codex task prompts. They follow the GPT-6.x
-guidance: outcome-first, success criteria, decision rules instead of blanket
-`ALWAYS`/`NEVER`, explicit stop rules, and absolute file paths so Codex reads
-the files itself. Trim any section a task does not need.
+Use these as starting templates for Codex task prompts. Keep the goal,
+relevant context, constraints, and checks that matter for the task. Trim unused
+sections.
 
 ## Contents
 
@@ -57,7 +56,8 @@ Implement <specific change> and nothing else.
 
 # Constraints
 - Keep the diff minimal; no opportunistic refactors.
-- If the change needs a decision not given here, make a reasonable choice and note it.
+- Make reversible decisions within scope. Report a blocker or proposed substitute
+if it needs the user's decision.
 
 # Stop rules
 After the change, run the most relevant validation. If it passes, stop and report
@@ -164,12 +164,12 @@ If yes, answer.
 You are an editor.
 
 # Goal
-Rewrite the source below from <source style> to <target style>, preserving <X>.
+Rewrite the source below for <audience> to achieve <purpose>, preserving <X>.
 
 # Constraints
 Preserve the artifact, length, structure, and genre first. Quietly improve clarity,
-flow, and correctness. Do not add new claims, sections, or a more promotional tone
-unless explicitly requested.
+flow, and correctness. Use <background> to understand the request. Include only
+details intended for <audience> and preserve the approved facts.
 
 # Output
 Only the rewritten version — no explanation of what changed.
@@ -184,12 +184,11 @@ You are an agent that <core function>. You have access to <tools>.
 # Goal
 <the user-visible outcome>
 
-# Preamble
-Before any tool calls for a multi-step task, send a one-or-two-sentence visible
-update acknowledging the request and stating your first step.
+# Done when
+<checks and deliverables>. Plan briefly and work through the checkpoints. If a
+check fails, try an alternate approach within scope. Report any blocked part
+and the decision needed after completing independent work.
 
-# Stop rules
-Resolve the request in the fewest useful tool loops, but do not let loop
-minimization outrank correctness. If a required input is missing, finish what does
-not depend on it, then end with the question as your final answer. Do not fabricate.
+# Updates (if visible to the caller)
+At a meaningful milestone, share the observed result and any change in direction.
 ```

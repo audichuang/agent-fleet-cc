@@ -65,6 +65,23 @@ breaks) → `cosmetic` (additive, ignored fine) → `none`. Health: `bug` → `s
 
 ---
 
+
+## GPT-6.3 Astra catalog check (2026-12-12)
+
+The delegated profile's `~/.codex-sub/models_cache.json` from CLI 0.177.1
+(`fetched_at` 2026-12-12T01:00:42Z) had a selectable `gpt-6.3-astra` entry
+including the companion's `xhigh` default. The personal profile's cache also had
+the entry. This was an offline catalog check. The companion forwards the chosen
+slug and a fixed effort, so the standard turn needs no protocol change.
+[OpenAI's Codex model guide](https://learn.chatgpt.com/docs/models)
+
+Persistent mode has a separate lifecycle. The CLI catalog includes a
+`persistent` effort for this model, whereas the Responses API exposes persistent
+reasoning as a mode and omits fixed effort. Treat it as a separate integration
+from the companion's background job mode.
+[Codex release guide](https://learn.chatgpt.com/docs/whats-new/gpt-63-astra#persistent-mode)
+[Responses API guide](https://developers.openai.com/api/docs/guides/persistent-reasoning)
+
 ## Baseline
 
 | | |

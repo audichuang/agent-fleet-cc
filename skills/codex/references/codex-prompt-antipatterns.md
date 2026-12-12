@@ -1,18 +1,15 @@
-# GPT-6.x prompt anti-patterns
+# Codex prompt anti-patterns
 
-Things that hurt more than they help with GPT-6.x. Don't put these in the prompt.
+| Anti-pattern | Use instead |
+| --- | --- |
+| Generic reminders to reason step by step | Give the outcome and checks. Describe a sequence when dependencies or checkpoints matter. |
+| Elaborate personas or expertise claims | Name the system, the reviewer or implementer role, and the governing specification. |
+| Global rules for style, length, and structure | Keep the format the audience or artifact needs. Leave one-line updates short. |
+| Blanket demands for accuracy | Name the source of truth, the evidence to cite, and how to report a gap. |
+| A prescribed itinerary for a routine task | Name the affected behavior, relevant context, and test. Let the agent choose the route. |
+| Repeated requirements copied from the repository | Keep durable rules in the repository and point to the ones that affect the task. |
+| Asking an unattended worker to wait for a decision | Specify what it may decide. Ask it to finish independent work and surface decisions requiring the user. |
+| Increasing effort to compensate for a vague prompt | Clarify the outcome and how to verify it. Check the model catalog if the task needs more reasoning. |
 
-| Anti-pattern | Why it hurts | Do instead |
-|---|---|---|
-| `ALWAYS think step by step before answering` | GPT-6.x already reasons; this wastes tokens and can over-expand | Write success criteria and let it choose the path |
-| `You are an expert with 20 years of experience…` | Flattery doesn't raise capability | Give the concrete task context (which system, which spec) |
-| `Be detailed and thorough` | Read as "longer = better" | Give a word limit + the fields that must appear |
-| `NEVER hallucinate` | The model can't act on it | "Cite sources for factual claims" + a retrieval budget |
-| `If you don't know, say I don't know` | Too weak | "Use the minimum evidence sufficient to answer; if no citable support exists, say so explicitly" |
-| A long `step 1 / step 2 / step 3` script | Over-specifies and narrows the search space | Success criteria + freedom to choose the approach |
-| Repeated `very important` / `critical` / `must` | Inflation; the model starts ignoring them | Say why it matters once, clearly |
-| `[paste your code here]` | The target can read files | List absolute paths and have it read them itself |
-| Reaching for `max` effort "to be safe" | Wastes budget; GPT-6.x reasons efficiently | Stay in the `high`→`xhigh`(default)→`max` band; escalate to `max` only when `xhigh` misses the bar |
-
-Rule of thumb: every sentence should change the model's behavior. If removing it
-wouldn't change the output, remove it.
+Change one instruction at a time and compare comparable tasks before making a
+new prompt the default. [OpenAI's guidance on updating skills and prompts](https://learn.chatgpt.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)

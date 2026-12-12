@@ -1,6 +1,7 @@
 # Delivery paths — how to hand work to Codex
 
-Model selection (in [prompting.md](prompting.md)) decides *which* Codex runs the work: `gpt-6.2-sol` by default, `gpt-6.2-astra` only when the user asks. This file decides *how the work gets there*.
+For model selection, see [prompting.md](prompting.md). Use this page to choose
+how the work gets to Codex.
 
 The cost that matters is the one paid on the Claude side. Codex's own token spend is roughly
 the same whichever path you pick — the work is identical once it reaches the engine.
@@ -20,6 +21,21 @@ the same whichever path you pick — the work is identical once it reaches the e
 ## `--resume-last`
 
 Related follow-ups belong on one thread. Unrelated work gets a fresh thread: a long chain grows the context the next turn has to recall.
+
+## Separate local Codex profiles
+
+The companion resolves `codex` on `PATH` for setup probes and for app-server.
+Configure the intended profile before calling the companion so detached workers
+inherit it too. For local SQLite and session separation, set the profile's
+`CODEX_HOME` and `CODEX_SQLITE_HOME` in the host environment. When splitting two
+companion profiles in the same checkout, also give each a separate
+`CODEX_COMPANION_DATA`. The per-checkout broker record lives in that directory and
+can otherwise reuse the other profile's app-server.
+
+Keep a launch's profile and data directory for `wait`, `result`, and resume.
+If a host injects `CODEX_COMPANION_APP_SERVER_ENDPOINT`, start the other profile
+without that endpoint unless it belongs to the intended profile. A launcher
+that symlinks auth or config files shares those settings across profiles.
 
 ## Four different things are called "fork"
 
