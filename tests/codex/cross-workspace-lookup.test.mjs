@@ -166,3 +166,23 @@ test("resolveCancelableJob refuses a foreign job whose root does not map back to
   });
   assert.throws(() => resolveCancelableJob(localCwd, "review-cancel-foreign-4"), /belongs to another checkout \(\/home\/user\/projF\); rerun cancel from there/);
 });
+
+test("an exact foreign lookup repairs only its dead worker in the physical legacy store", () => {
+  const caller = makeTempDir();
+  const removed = path.join(caller, "removed-checkout");
+  const owner = path.join(os.homedir(), ".claude/plugins/data/codex-old/state", "old-worktree");
+  const job = { id: "task-cross-dead", workspaceRoot: removed, status: "running", pid: 2147483647 };
+  const jobDir = path.join(owner, "jobs", job.id);
+  fs.mkdirSync(jobDir, { recursive: true });
+  fs.writeFileSync(path.join(jobDir, "job.json"), JSON.stringify(job));
+
+  const snapshot = buildSingleJobSnapshot(caller, job.id);
+  assert.equal(snapshot.job.status, "failed");
+  assert.match(snapshot.job.errorMessage, /Worker process PID .* exited/);
+  for (const file of ["job.json", "terminal.lock", "done.json"]) {
+    assert.equal(JSON.parse(fs.readFileSync(path.join(jobDir, file))).status, "failed", file);
+  }
+  assert.equal(JSON.parse(fs.readFileSync(path.join(owner, "state.json"))).jobs[0].status, "failed");
+  assert.equal(fs.existsSync(removed), false);
+  assert.equal(fs.existsSync(path.join(resolveStateDir(caller), "jobs", job.id)), false);
+});
