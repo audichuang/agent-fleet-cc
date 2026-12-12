@@ -15,6 +15,7 @@ import {
   parseLastPin,
   parseNewestAuditedSha,
   rangeReport,
+  pinTargets,
   refMatchesRelease,
   refMatchesVersion,
   resolvePinFrom
@@ -302,3 +303,11 @@ test("a runtime fix only the old release carried is reported as dropped", () =>
     g("-c", "core.editor=true", "cherry-pick", oldPin);
     assert.deepEqual(rangeReport(git, oldPin, "release-new", new Set()).dropped, []);
   }));
+
+test("pinTargets keeps only the recorded candidate when the audited version is re-run", () => {
+  const m = ["origin/release/0.177-219674a3", "origin/release/0.177-230069e8", "origin/release/0.177-dace0eb0"];
+  assert.deepEqual(pinTargets(m, "origin/release/0.177-dace0eb0", null), ["origin/release/0.177-dace0eb0"]);
+  assert.deepEqual(pinTargets(m, "origin/release/0.169.0-alpha.11-a65bdc08", null), m);
+  assert.deepEqual(pinTargets(m, "origin/release/0.177-dace0eb0", "fa266e73c4"), m);
+  assert.deepEqual(pinTargets(m, undefined, null), m);
+});
