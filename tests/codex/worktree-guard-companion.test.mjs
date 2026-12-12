@@ -81,13 +81,16 @@ test("task: partial triplet is rejected (all-or-none)", () => {
 
 test("task: valid triplet passes the gate and enqueues the job (--background)", () => {
   const { dir, base } = makeRepo();
+  // Past the gate the launch probes codex, so give it the fake one, not whatever is on the dev PATH.
+  const binDir = fs.mkdtempSync(path.join(os.tmpdir(), "wtguard-bin-"));
+  installFakeCodex(binDir);
   // branch is "feat" (from git init -b feat), base is the HEAD commit SHA
   const r = runTask(dir, [
     "--expected-worktree", dir,
     "--expected-branch", "feat",
     "--expected-base", base,
     "--background"
-  ]);
+  ], buildEnv(binDir));
   assert.equal(r.status, 0, `expected exit 0 but got ${r.status}; stderr: ${r.stderr}`);
   // renderQueuedTaskLaunch emits "started in the background" and the sentinel
   assert.match(r.stdout, /started in the background|status=dispatched/i);
