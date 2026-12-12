@@ -70,6 +70,32 @@ test("findJobByIdAcrossWorkspaces finds a job stored under a sibling workspace s
   assert.equal(found.workspaceStateDir, path.join(STATE_ROOT, "projectB-deadbeefdeadbeef"));
 });
 
+test("cross-workspace lookup reads overdue jobs in a retired store without repairing them", () => {
+  const owner = makeTempDir();
+  const caller = makeTempDir();
+  const id = "task-retired-overdue";
+  const record = {
+    id,
+    workspaceRoot: owner,
+    status: "running",
+    timeoutAt: new Date(Date.now() - 120_000).toISOString()
+  };
+  const stateDirName = path.basename(resolveStateDir(owner));
+  const jobDir = path.join(os.homedir(), ".claude", "plugins", "data", "codex-retired", "state", stateDirName, "jobs", id);
+  fs.mkdirSync(jobDir, { recursive: true });
+  const jobFile = path.join(jobDir, "job.json");
+  fs.writeFileSync(jobFile, JSON.stringify(record));
+
+  seedJobForWorkspace(owner, { ...record, title: "current copy" });
+  const found = findJobByIdAcrossWorkspaces(caller, id, {
+    env: { CODEX_COMPANION_DATA: makeTempDir() }
+  });
+  assert.deepEqual(found.job, record);
+  assert.deepEqual(JSON.parse(fs.readFileSync(jobFile, "utf8")), record);
+  const currentJobFile = path.join(resolveStateDir(owner), "jobs", id, "job.json");
+  assert.equal(JSON.parse(fs.readFileSync(currentJobFile, "utf8")).status, "running");
+});
+
 test("findJobByIdAcrossWorkspaces returns null for an unknown id (exact match only)", () => {
   assert.equal(findJobByIdAcrossWorkspaces("/x", "no-such-job-id-zzz"), null);
 });

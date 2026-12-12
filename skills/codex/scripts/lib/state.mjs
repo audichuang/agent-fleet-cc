@@ -656,10 +656,13 @@ export function findJobByIdAcrossWorkspaces(cwd, jobId, options = {}) {
         continue;
       }
       if (job && job.id === jobId) {
-        // R2: overlay the authoritative terminal.lock (mirror listJobs) so a
-        // cross-workspace reader never sees a stale-"running" record that a
-        // finalize already superseded — else wait <foreign-id> polls
-        // until timeout on a job that actually finished.
+        // Only repair when the job maps back to where the current store would
+        // write it. A retired or copied store can contain PIDs from elsewhere.
+        if (defaultActivePredicate(job) && typeof job.workspaceRoot === "string" &&
+            path.isAbsolute(job.workspaceRoot) &&
+            resolveStateDir(job.workspaceRoot) === workspaceStateDir) {
+          [job] = reconcileDeadPidJobs(job.workspaceRoot, [job]);
+        }
         return { job: overlayTerminalLock(workspaceStateDir, job), workspaceStateDir };
       }
     }

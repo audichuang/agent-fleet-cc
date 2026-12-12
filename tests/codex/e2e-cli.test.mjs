@@ -11,6 +11,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { resolveJobLogFile, saveState, writeJobFile } from "../../skills/codex/scripts/lib/state.mjs";
 import { appendLogLine } from "../../skills/codex/scripts/lib/tracked-jobs.mjs";
+import { sanitizeGitEnv } from "../../skills/codex/scripts/lib/worktree-guard.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SCRIPT = path.join(ROOT, "skills/codex/scripts/codex-companion.mjs");
@@ -77,6 +78,36 @@ test("e2e: codex wait exits 10 promptly with --timeout-ms 0 on a running job", (
   const res = cli(cwd, ["wait", "codex-r", "--cwd", cwd, "--timeout-ms", "0", "--json"]);
   assert.equal(res.status, 10, res.stderr);
   assert.ok(Date.now() - t0 < 5000, "timeout-ms 0 must not block for the default");
+});
+
+test("e2e: a cross-workspace wait recovers an overdue job after its checkout is removed", () => {
+  const repo = fs.realpathSync(ws());
+  const owner = path.join(fs.realpathSync(ws()), "worktree");
+  const gitEnv = sanitizeGitEnv(process.env);
+  const git = (...args) => {
+    const result = spawnSync("git", args, { cwd: repo, env: gitEnv, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+  };
+  git("init", "-q");
+  git("-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false",
+      "commit", "--allow-empty", "-qm", "base");
+  git("worktree", "add", "--detach", owner);
+
+  const id = "codex-overdue-from-removed-worktree";
+  const job = seedJob(owner, id, "running");
+  writeJobFile(owner, id, { ...job, timeoutAt: new Date(Date.now() - 120_000).toISOString() });
+  git("worktree", "remove", owner);
+  assert.equal(fs.existsSync(owner), false);
+
+  const waited = cli(repo, ["wait", id, "--timeout-ms", "0", "--json"]);
+  assert.equal(waited.status, 1, waited.stderr + waited.stdout);
+  const snapshot = JSON.parse(waited.stdout);
+  assert.equal(snapshot.job.status, "failed");
+  assert.equal(snapshot.waitTimedOut, false);
+
+  const result = cli(repo, ["result", id, "--json"]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(JSON.parse(result.stdout).storedJob.errorMessage, /exceeded its execution deadline/);
 });
 
 test("e2e: codex logs with no id prints the latest finished job's persisted log", () => {

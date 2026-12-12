@@ -363,8 +363,8 @@ export function buildSingleJobSnapshot(cwd, reference, options = {}) {
     selected = matchJobReference(jobs, reference);
   } catch (error) {
     // An explicit, full job id not found locally may belong to a job dispatched
-    // from another workspace. Fall back to an exact cross-workspace lookup
-    // (read-only) so the id does not dead-end as "Job not found". A bare prefix
+    // from another workspace. Fall back to an exact cross-workspace lookup,
+    // including reconciliation for jobs in the current store. A bare prefix
     // won't match the per-job file, so it correctly re-throws the local error.
     // In expected (worktree) mode allowCrossWorkspace=false: skip the fallback
     // so lookups stay workspace-scoped and never bleed into sibling worktrees.

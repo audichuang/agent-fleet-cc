@@ -32,6 +32,16 @@ companion profiles in the same checkout, also give each a separate
 `CODEX_COMPANION_DATA`. The per-checkout broker record lives in that directory and
 can otherwise reuse the other profile's app-server.
 
+For example, start a shell for the delegated profile with these settings before
+running `setup` or launching a job.
+
+```bash
+export CODEX_HOME="/path/to/delegated-codex-home"
+export CODEX_SQLITE_HOME="$CODEX_HOME"
+export CODEX_COMPANION_DATA="/path/to/delegated-companion-data"
+unset CODEX_COMPANION_APP_SERVER_ENDPOINT
+```
+
 Keep a launch's profile and data directory for `wait`, `result`, and resume.
 If a host injects `CODEX_COMPANION_APP_SERVER_ENDPOINT`, start the other profile
 without that endpoint unless it belongs to the intended profile. A launcher

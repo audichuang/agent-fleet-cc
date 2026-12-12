@@ -10,6 +10,7 @@ import { initGitRepo, makeTempDir, run } from "./helpers.mjs";
 import { loadBrokerSession, saveBrokerSession } from "../../skills/codex/scripts/lib/broker-lifecycle.mjs";
 import { resolveStateDir } from "../../skills/codex/scripts/lib/state.mjs";
 import { readCurrentTurnIdentity } from "../../skills/codex/scripts/lib/codex-progress.mjs";
+import { sanitizeGitEnv } from "../../skills/codex/scripts/lib/worktree-guard.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const PLUGIN_ROOT = path.join(ROOT, "skills", "codex");
@@ -734,7 +735,7 @@ test("task --wait is treated as routing control and does not leak into the promp
   assert.equal(fakeState.lastTurnStart.prompt, "diagnose the flaky test");
 });
 
-test("task forwards model selection and reasoning effort to app-server turn/start", () => {
+test("task forwards GPT-6.3 Astra and explicit reasoning effort to app-server turn/start", () => {
   const repo = makeTempDir();
   const binDir = makeTempDir();
   const statePath = path.join(binDir, "fake-codex-state.json");
@@ -744,7 +745,7 @@ test("task forwards model selection and reasoning effort to app-server turn/star
   run("git", ["add", "README.md"], { cwd: repo });
   run("git", ["commit", "-m", "init"], { cwd: repo });
 
-  const result = run("node", [SCRIPT, "task", "--model", "gpt-5.3-codex", "--effort", "low", "diagnose the failing test"], {
+  const result = run("node", [SCRIPT, "task", "--model", "gpt-6.3-astra", "--effort", "max", "diagnose the failing test"], {
     cwd: repo,
     env: buildEnv(binDir)
   });
@@ -752,8 +753,8 @@ test("task forwards model selection and reasoning effort to app-server turn/star
   assert.equal(result.status, 0, result.stderr);
   const fakeState = JSON.parse(fs.readFileSync(statePath, "utf8"));
   // An explicit --model is forwarded verbatim; the plugin no longer rewrites or aliases model names.
-  assert.equal(fakeState.lastTurnStart.model, "gpt-5.3-codex");
-  assert.equal(fakeState.lastTurnStart.effort, "low");
+  assert.equal(fakeState.lastTurnStart.model, "gpt-6.3-astra");
+  assert.equal(fakeState.lastTurnStart.effort, "max");
 });
 
 test("task does not alias 'spark' (the fabricated gpt-5.3-codex-spark slug is gone)", () => {
@@ -1925,6 +1926,35 @@ test("commands lazily start and reuse one shared app-server after first use", as
 
   const fakeState = JSON.parse(fs.readFileSync(fakeStatePath, "utf8"));
   assert.equal(fakeState.appServerStarts, 1);
+});
+
+test("separate companion data roots start separate brokers for the same checkout", () => {
+  const repo = makeTempDir();
+  const initialized = run("git", ["init", "-q"], { cwd: repo, env: sanitizeGitEnv(process.env) });
+  assert.equal(initialized.status, 0, initialized.stderr);
+
+  const personalBin = makeTempDir();
+  const delegatedBin = makeTempDir();
+  installFakeCodex(personalBin);
+  installFakeCodex(delegatedBin);
+  const personalEnv = {
+    ...buildEnv(personalBin),
+    CODEX_COMPANION_DATA: makeTempDir(),
+    CODEX_BROKER_IDLE_TIMEOUT_MS: "10000"
+  };
+  const delegatedEnv = { ...buildEnv(delegatedBin), CODEX_COMPANION_DATA: makeTempDir() };
+
+  const personal = run("node", [SCRIPT, "task", "personal sample"], { cwd: repo, env: personalEnv });
+  assert.equal(personal.status, 0, personal.stderr);
+  const delegated = run("node", [SCRIPT, "task", "delegated sample"], { cwd: repo, env: delegatedEnv });
+  assert.equal(delegated.status, 0, delegated.stderr);
+
+  const personalState = JSON.parse(fs.readFileSync(path.join(personalBin, "fake-codex-state.json"), "utf8"));
+  assert.equal(personalState.appServerStarts, 1);
+  assert.equal(personalState.lastTurnStart.prompt, "personal sample", "the delegated turn must not reach the personal broker");
+  const delegatedState = JSON.parse(fs.readFileSync(path.join(delegatedBin, "fake-codex-state.json"), "utf8"));
+  assert.equal(delegatedState.appServerStarts, 1);
+  assert.equal(delegatedState.lastTurnStart.prompt, "delegated sample");
 });
 
 test("setup reuses an existing shared app-server without starting another one", () => {
