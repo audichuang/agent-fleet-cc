@@ -75,12 +75,6 @@ export function refMatchesRelease(ref, version) {
   return Boolean(minor) && new RegExp(`(^|/)release/${minor.replace(".", "\\.")}-[0-9a-f]{7,40}$`).test(ref);
 }
 
-// Re-running on the version already audited: the recorded candidate is the baseline, and its
-// sibling candidates diverge from it endpoint to endpoint, so their own commits would read as dropped.
-export function pinTargets(matches, lastPinRef, override) {
-  return !override && lastPinRef && matches.includes(lastPinRef) ? [lastPinRef] : matches;
-}
-
 export function parseCliVersion(text) {
   return text.match(/(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)/)?.[1] ?? null;
 }
@@ -420,7 +414,7 @@ async function main() {
     const known = knownMethods(git, [since, ...audited, main]);
     // A schema match does not pin the source: byte-identical release branches can differ in
     // error variants or behaviour, so every candidate is reported and any break fails the run.
-    const pinReports = pinTargets(pin.matches, lastPin?.ref, opts.pinFrom).map((ref) => rangeReport(git, pinFrom, ref, referenced, known));
+    const pinReports = pin.matches.map((ref) => rangeReport(git, pinFrom, ref, referenced, known));
     const atMain = rangeReport(git, since, main, referenced, known);
     const fetchAge = lastFetchHours(git);
     const catalog = modelCatalog(resolveDefaultModel());
@@ -454,7 +448,7 @@ async function main() {
       out.push(`last checked pin: ${opts.pinFrom ? `${pinFrom} (--pin-from)` : `${lastPin.ref} @ ${pinFrom}`}`);
       out.push(
         pin.ref
-          ? `pin: ${pin.matches.join(", ")} (by ${pin.how}${pin.matches.length > 1 ? (pinReports.length < pin.matches.length ? "; the audited candidate is re-checked, its siblings were checked with it" : "; schema-identical candidates, each reported below") : ""})`
+          ? `pin: ${pin.matches.join(", ")} (by ${pin.how}${pin.matches.length > 1 ? "; schema-identical candidates, each reported below" : ""})`
           : `pin: NONE — no rust-v${version} tag and no release/${version}* branch matches the exported schema. Fetch, or pass a ref by hand.`
       );
       out.push(`companion method names declared at the pin: ${result.companionMethodNames.length}`);

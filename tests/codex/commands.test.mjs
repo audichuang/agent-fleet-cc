@@ -68,6 +68,9 @@ test("model guidance keeps the workhorse and does not route to sol or luna", () 
   assert.match(promptingSkill, /\|\s*\*\*gpt-6\.2-sol\*\*\s*\|[^|]*\|[^|\n]*asks for speed/);
   // Review guidance must not send hosts to the faster, non-default model.
   assert.doesNotMatch(promptingSkill, /Stay on the workhorse/);
+  const reviewerRole = promptingSkill.split("## The reviewer role")[1].split("\n## ")[0];
+  assert.match(reviewerRole, /Stay on the default model\./);
+  assert.doesNotMatch(reviewerRole, /--model/);
   assert.match(promptingSkill, /\|\s*\*\*gpt-6\.3-astra\*\*\s*\|\s*\*\*frontier\*\* \(default\)/);
   assert.doesNotMatch(promptingSkill, /\|\s*\*\*gpt-6-luna\*\*\s*\|/);
   assert.doesNotMatch(promptingSkill, /\|\s*\*\*gpt-6-sol\*\*\s*\|/);
