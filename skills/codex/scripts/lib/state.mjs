@@ -633,7 +633,7 @@ export function collectCandidateStateRoots(cwd, options = {}) {
 // workspace; the default (no id) selection stays workspace/session-scoped to
 // avoid cross-workspace mis-selection.
 export function findJobByIdAcrossWorkspaces(cwd, jobId, options = {}) {
-  if (!jobId) {
+  if (!jobId || path.basename(jobId) !== jobId || jobId === "." || jobId === "..") {
     return null;
   }
   for (const stateRoot of collectCandidateStateRoots(cwd, options)) {
@@ -656,8 +656,9 @@ export function findJobByIdAcrossWorkspaces(cwd, jobId, options = {}) {
         continue;
       }
       if (job && job.id === jobId) {
-        // Only repair when the job maps back to where the current store would
-        // write it. A retired or copied store can contain PIDs from elsewhere.
+        // Reconciliation writes the job, terminal signal and index. Only do so
+        // when the recorded checkout resolves back to this exact state directory.
+        // Legacy/copied records remain readable without acting on a foreign PID.
         if (defaultActivePredicate(job) && typeof job.workspaceRoot === "string" &&
             path.isAbsolute(job.workspaceRoot) &&
             resolveStateDir(job.workspaceRoot) === workspaceStateDir) {
