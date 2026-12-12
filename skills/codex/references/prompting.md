@@ -8,18 +8,18 @@ GPT-6.x works best outcome-first: name the outcome, the success criteria, the co
 
 **Route by which job it is, not by price.** This file quotes no prices. A written price table rots the first time OpenAI reprints it, and nothing here would go red. Slugs and effort levels come from the catalog: the companion `setup` verb probes `model/list`, and the offline read is `~/.codex/models_cache.json`.
 
-Pass an explicit slug. The companion does not rewrite names. The old family alias `gpt-5.6` was rejected with HTTP 400, so do not invent a `gpt-6.2` alias either.
+Pass an explicit slug. The companion does not rewrite names. The old family alias `gpt-5.6` was rejected with HTTP 400, so do not invent a `gpt-6.3` alias either.
 
 | Model | Job | Route here when |
 | --- | --- | --- |
-| **gpt-6.2-sol** | **workhorse** (default) | Everyday coding, planning, diagnosis, review, and long runs. The companion sends this when `--model` is omitted. |
-| **gpt-6.2-astra** | **frontier** | The most demanding work, and only when the user asks for it (`--model gpt-6.2-astra`). |
+| **gpt-6.3-astra** | **frontier** (default) | Coding, planning, diagnosis, review, and long runs. The companion sends this when `--model` is omitted. |
+| **gpt-6.2-sol** | **workhorse** | Faster everyday work, and only when the user asks for speed or names it (`--model gpt-6.2-sol`). |
 
-Delegation is for a stronger model to review and explain. Do not pass `--model gpt-6-sol` or `--model gpt-6-luna`. If `gpt-6.2-sol` is gated, the turn fails with the gate message; the companion does not retry on a weaker slug. Do not pass a service tier. The companion has no Fast path.
+Delegation is for a stronger model to review and explain. Do not pass `--model gpt-6-sol` or `--model gpt-6-luna`. If `gpt-6.3-astra` is gated, the turn fails with the gate message; the companion does not retry on a weaker slug. Do not pass a service tier. The companion has no Fast path.
 
-`gpt-6.2-sol` can generate images. The companion enables `image_generation` and returns each saved path. Say which slug you chose when it is not the default. `setup` warns, without blocking, when the configured default is missing from `model/list`.
+`gpt-6.3-astra` can generate images. The companion enables `image_generation` and returns each saved path. Say which slug you chose when it is not the default. `setup` warns, without blocking, when the configured default is missing from `model/list`.
 
-The companion defaults effort to `xhigh` for a task and for a review, once, at the start of the run. It does not change effort mid-turn. The catalog's own default for `gpt-6.2-sol` is `low`; the override is intentional. Keep delegated work in the `high` → `xhigh` → `max` band, and reserve `max` for the hardest pass. The catalog also advertises `ultra`. The companion rejects it, because that level hands the turn to agents this runner cannot observe.
+The companion defaults effort to `xhigh` for a task and for a review, once, at the start of the run. It does not change effort mid-turn. The catalog's own default effort is lower (per model); the override is intentional. Keep delegated work in the `high` → `xhigh` → `max` band, and reserve `max` for the hardest pass. The catalog also advertises levels the companion rejects: `ultra` hands the turn to agents this runner cannot observe, and any other level outside the companion's own list (a day-long budget, say) is refused the same way.
 
 ## The reviewer role
 

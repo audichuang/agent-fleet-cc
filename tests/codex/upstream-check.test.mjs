@@ -15,6 +15,7 @@ import {
   parseLastPin,
   parseNewestAuditedSha,
   rangeReport,
+  refMatchesRelease,
   refMatchesVersion,
   resolvePinFrom
 } from "../../.claude/skills/codex-upstream-sync/scripts/upstream-check.mjs";
@@ -51,6 +52,16 @@ test("a release ref matches its own version, not a longer numeric continuation",
   assert.ok(refMatchesVersion("release/99.0.0-alpha.1.2", "99.0.0-alpha.1"));
   assert.ok(!refMatchesVersion("origin/release/99.0.0-alpha.10.1", "99.0.0-alpha.1"));
   assert.ok(!refMatchesVersion("origin/release/0.163.01", "0.163.0"));
+});
+
+test("refMatchesRelease takes a stable version's release/<major.minor>-<sha> branch, nothing looser", () => {
+  assert.ok(refMatchesRelease("origin/release/0.177-219674a3", "0.177.3"));
+  assert.ok(refMatchesRelease("release/0.177-dace0eb0", "0.177.3"));
+  assert.ok(refMatchesRelease("origin/release/0.177.3", "0.177.3"));
+  assert.ok(!refMatchesRelease("origin/release/0.177-prep", "0.177.3"));
+  assert.ok(!refMatchesRelease("origin/release/0.1770-219674a3", "0.177.3"));
+  assert.ok(!refMatchesRelease("origin/release/0.177-219674a3", "0.177.0-alpha.2"));
+  assert.ok(refMatchesRelease("origin/release/0.177.0-alpha.2.1", "0.177.0-alpha.2"));
 });
 
 test("the installed version is read from codex --version", () => {
