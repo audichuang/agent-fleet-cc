@@ -115,11 +115,7 @@ function ensureJobDir(cwd, jobId) {
 }
 
 export function loadState(cwd) {
-  return loadStateAt(resolveStateDir(cwd));
-}
-
-function loadStateAt(stateDir) {
-  const stateFile = path.join(stateDir, STATE_FILE_NAME);
+  const stateFile = resolveStateFile(cwd);
   if (!fs.existsSync(stateFile)) {
     return defaultState();
   }
@@ -157,12 +153,8 @@ function pruneJobs(jobs) {
   return [...active, ...terminal.slice(0, terminalBudget)];
 }
 
-export function saveState(cwd, state, options = {}) {
-  return saveStateAt(resolveStateDir(cwd), state, options);
-}
-
-function saveStateAt(stateDir, state, { removedJobs = [] } = {}) {
-  fs.mkdirSync(path.join(stateDir, JOBS_DIR_NAME), { recursive: true });
+export function saveState(cwd, state, { removedJobs = [] } = {}) {
+  ensureStateDir(cwd);
   const callerJobs = state.jobs ?? [];
   const nextJobs = pruneJobs(callerJobs);
   const nextState = {
@@ -195,7 +187,7 @@ function saveStateAt(stateDir, state, { removedJobs = [] } = {}) {
     // pure jobDirPath joins (NOT the resolve* helpers, which mkdir) so we never
     // recreate the dir we are deleting; rmSync sweeps any leftovers (prompt.txt,
     // events.ndjson) and the now-empty dir.
-    const dir = path.join(stateDir, JOBS_DIR_NAME, job.id);
+    const dir = jobDirPath(cwd, job.id);
     for (const name of ["job.json", "log", "done.json", "terminal.lock"]) {
       try {
         fs.unlinkSync(path.join(dir, name));
@@ -212,20 +204,16 @@ function saveStateAt(stateDir, state, { removedJobs = [] } = {}) {
   // snapshot. The per-job files remain the source of truth; the index is a cache
   // rebuilt on every write. Eliminating the lost update would need a
   // workspace-level lock (deliberately out of scope here).
-  atomicWriteFileSync(path.join(stateDir, STATE_FILE_NAME), `${JSON.stringify(nextState, null, 2)}\n`);
+  atomicWriteFileSync(resolveStateFile(cwd), `${JSON.stringify(nextState, null, 2)}\n`);
   // R4: reap any lock-only zombie dir left by a delete above (or a prior saveState)
   // that crashed between the job.json unlink and the dir rmSync. Targeted deletes
   // never rescan the jobs root, so without this such a dir leaks forever.
-  sweepOrphanLockDirs(stateDir);
+  sweepOrphanLockDirs(resolveStateDir(cwd));
   return nextState;
 }
 
 export function updateState(cwd, mutate) {
-  return updateStateAt(resolveStateDir(cwd), mutate);
-}
-
-function updateStateAt(stateDir, mutate) {
-  const state = loadStateAt(stateDir);
+  const state = loadState(cwd);
   // Snapshot the job ids BEFORE the mutation so saveState can clean up exactly the
   // jobs this caller removed (and only those) — see the B1 note in saveState.
   // Copy the array so an in-place mutation (splice/reassign) does not corrupt it.
@@ -233,7 +221,7 @@ function updateStateAt(stateDir, mutate) {
   mutate(state);
   const afterIds = new Set((state.jobs ?? []).map((job) => job.id));
   const removedJobs = beforeJobs.filter((job) => !afterIds.has(job.id));
-  return saveStateAt(stateDir, state, { removedJobs });
+  return saveState(cwd, state, { removedJobs });
 }
 
 export function generateJobId(prefix = "job") {
@@ -242,11 +230,7 @@ export function generateJobId(prefix = "job") {
 }
 
 export function upsertJob(cwd, jobPatch) {
-  return upsertJobAt(resolveStateDir(cwd), jobPatch);
-}
-
-function upsertJobAt(stateDir, jobPatch) {
-  return updateStateAt(stateDir, (state) => {
+  return updateState(cwd, (state) => {
     const timestamp = nowIso();
     const existingIndex = state.jobs.findIndex((job) => job.id === jobPatch.id);
     if (existingIndex === -1) {
@@ -326,10 +310,7 @@ function overlayTerminalLock(stateDir, job) {
  * (log paths / prior metadata); `patch` is the persisted terminal/running record.
  */
 export function applyJobPatchIfActive(cwd, jobId, patchOrBuilder, extraGuard = null, indexPatchOrBuilder = null) {
-  return applyJobPatchAt(resolveStateDir(cwd), jobId, patchOrBuilder, extraGuard, indexPatchOrBuilder);
-}
-
-function applyJobPatchAt(stateDir, jobId, patchOrBuilder, extraGuard = null, indexPatchOrBuilder = null) {
+  const stateDir = resolveStateDir(cwd);
   const stored = readJob(stateDir, jobId);
   if (!stored) {
     return { applied: false, stored: null, patch: null };
@@ -340,7 +321,7 @@ function applyJobPatchAt(stateDir, jobId, patchOrBuilder, extraGuard = null, ind
     // a `until [ -f .done ]` waiter is never stranded. Gated on a missing signal, so the
     // common already-terminal case is just one stat.
     if (TERMINAL_STATUSES.has(stored.status)) {
-      ensureTerminalSignalAt(stateDir, jobId, stored);
+      ensureTerminalSignal(cwd, jobId, stored);
     }
     return { applied: false, stored, patch: null };
   }
@@ -367,7 +348,7 @@ function applyJobPatchAt(stateDir, jobId, patchOrBuilder, extraGuard = null, ind
       // finalized/pruned out from under us. C5: if a terminal record now exists, heal .done.
       const after = readJob(stateDir, jobId);
       if (after && TERMINAL_STATUSES.has(after.status)) {
-        ensureTerminalSignalAt(stateDir, jobId, after);
+        ensureTerminalSignal(cwd, jobId, after);
       }
       return { applied: false, stored, patch: null };
     }
@@ -382,11 +363,11 @@ function applyJobPatchAt(stateDir, jobId, patchOrBuilder, extraGuard = null, ind
   // Keep the legacy state.json index in sync (dead-for-reads since 1c-i; removed in 1e)
   // so the index consumers (indexedTerminalStatus) still observe the transition.
   if (indexPatchOrBuilder == null) {
-    upsertJobAt(stateDir, { id: jobId, ...persisted });
+    upsertJob(cwd, { id: jobId, ...persisted });
   } else {
     const indexRaw =
       typeof indexPatchOrBuilder === "function" ? indexPatchOrBuilder(stored) : indexPatchOrBuilder;
-    upsertJobAt(stateDir, { id: jobId, ...indexRaw });
+    upsertJob(cwd, { id: jobId, ...indexRaw });
   }
 
   return { applied: true, stored, patch: persisted };
@@ -399,10 +380,7 @@ function applyJobPatchAt(stateDir, jobId, patchOrBuilder, extraGuard = null, ind
 const DEAD_PID_DEADLINE_GRACE_MS = 60_000;
 
 export function reconcileDeadPidJobs(cwd, jobs, deps = {}) {
-  return reconcileDeadPidJobsAt(resolveStateDir(cwd), jobs, deps);
-}
-
-function reconcileDeadPidJobsAt(stateDir, jobs, deps = {}) {
+  const stateDir = resolveStateDir(cwd);
   const nowMs = Date.now();
   const completedAt = nowIso();
   const applied = new Map();
@@ -445,7 +423,7 @@ function reconcileDeadPidJobsAt(stateDir, jobs, deps = {}) {
         continue; // dir pruned mid-repair — do not resurrect
       }
       applied.set(id, { status, phase: status, pid: null, errorMessage: reason });
-      writeCompletionSignalAt(stateDir, id, { status, reason });
+      writeCompletionSignalFile(cwd, id, { status, reason });
       continue;
     }
 
@@ -467,8 +445,8 @@ function reconcileDeadPidJobsAt(stateDir, jobs, deps = {}) {
       ? "Job exceeded its execution deadline without reporting a terminal status; auto-reconciled as failed."
       : `Worker process PID ${pid} exited without reporting a terminal status; auto-reconciled as failed.`;
 
-    const result = applyJobPatchAt(
-      stateDir,
+    const result = applyJobPatchIfActive(
+      cwd,
       id,
       () => ({
         status: "failed",
@@ -505,7 +483,7 @@ function reconcileDeadPidJobsAt(stateDir, jobs, deps = {}) {
     // Emit the terminal signal so a monitor waiting on <jobId>.done wakes, and
     // so the watchdog (which sees this job as already terminal) does not exit
     // leaving the signal unwritten.
-    writeCompletionSignalAt(stateDir, id, {
+    writeCompletionSignalFile(cwd, id, {
       status: "failed",
       reason
     });
@@ -548,7 +526,7 @@ export function listJobs(cwd) {
   // Reconcile first (persists orphan-lock + dead-pid recoveries), then overlay the
   // terminal.lock over any remaining stale-active record (R1): a markRunning-vs-finalize
   // race leaves job.json active while the lock is authoritative.
-  return reconcileDeadPidJobsAt(stateDir, jobs).map((job) => overlayTerminalLock(stateDir, job));
+  return reconcileDeadPidJobs(cwd, jobs).map((job) => overlayTerminalLock(stateDir, job));
 }
 
 // True when the workspace has at least one still-active background job. Used to
@@ -678,13 +656,15 @@ export function findJobByIdAcrossWorkspaces(cwd, jobId, options = {}) {
         continue;
       }
       if (job && job.id === jobId) {
-        // R2: overlay the authoritative terminal.lock (mirror listJobs) so a
-        // cross-workspace reader never sees a stale-"running" record that a
-        // finalize already superseded — else wait <foreign-id> polls
-        // until timeout on a job that actually finished.
-        // The original checkout may be gone and this record may live in a legacy store.
-        const [checked] = reconcileDeadPidJobsAt(workspaceStateDir, [job]);
-        return { job: overlayTerminalLock(workspaceStateDir, checked), workspaceStateDir };
+        // Reconciliation writes the job, terminal signal and index. Only do so
+        // when the recorded checkout resolves back to this exact state directory.
+        // Legacy/copied records remain readable without acting on a foreign PID.
+        if (defaultActivePredicate(job) && typeof job.workspaceRoot === "string" &&
+            path.isAbsolute(job.workspaceRoot) &&
+            resolveStateDir(job.workspaceRoot) === workspaceStateDir) {
+          [job] = reconcileDeadPidJobs(job.workspaceRoot, [job]);
+        }
+        return { job: overlayTerminalLock(workspaceStateDir, job), workspaceStateDir };
       }
     }
   }
@@ -710,25 +690,13 @@ export function resolveJobLockFile(cwd, jobId) {
  * reason for failures.
  */
 export function writeCompletionSignalFile(cwd, jobId, signal = {}) {
-  return writeCompletionSignalAt(resolveStateDir(cwd), jobId, signal, true);
-}
-
-function writeCompletionSignalAt(stateDir, jobId, signal, ensureDir = false) {
-  const dir = path.join(stateDir, JOBS_DIR_NAME, jobId);
-  if (ensureDir) fs.mkdirSync(dir, { recursive: true });
-  const doneFile = path.join(dir, "done.json");
+  const doneFile = resolveJobDoneFile(cwd, jobId);
   const payload = {
     status: signal.status ?? "completed",
     reason: signal.reason ?? null,
     signaledAt: nowIso()
   };
-  try {
-    atomicWriteFileSync(doneFile, `${JSON.stringify(payload, null, 2)}\n`);
-  } catch (error) {
-    // A concurrent prune can remove a finalized job before its signal is written.
-    if (!ensureDir && error.code === "ENOENT") return null;
-    throw error;
-  }
+  atomicWriteFileSync(doneFile, `${JSON.stringify(payload, null, 2)}\n`);
   return doneFile;
 }
 
@@ -758,14 +726,10 @@ function writeCompletionSignalAt(stateDir, jobId, signal, ensureDir = false) {
  * cosmetic. A torn-write recovery with a slightly-less-rich signal beats a hung waiter.
  */
 export function ensureTerminalSignal(cwd, jobId, record = null) {
-  return ensureTerminalSignalAt(resolveStateDir(cwd), jobId, record);
-}
-
-function ensureTerminalSignalAt(stateDir, jobId, record) {
   let stored = record;
   if (!stored) {
     try {
-      stored = readJob(stateDir, jobId);
+      stored = readJobFile(jobFilePath(cwd, jobId));
     } catch {
       return false;
     }
@@ -773,10 +737,10 @@ function ensureTerminalSignalAt(stateDir, jobId, record) {
   if (!stored || !TERMINAL_STATUSES.has(stored.status)) {
     return false;
   }
-  if (fs.existsSync(path.join(stateDir, JOBS_DIR_NAME, jobId, "done.json"))) {
+  if (fs.existsSync(resolveJobDoneFile(cwd, jobId))) {
     return false;
   }
-  writeCompletionSignalAt(stateDir, jobId, {
+  writeCompletionSignalFile(cwd, jobId, {
     status: stored.status,
     reason: stored.errorMessage ?? stored.reason ?? null
   });

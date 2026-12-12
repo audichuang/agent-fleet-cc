@@ -167,10 +167,13 @@ test("resolveCancelableJob refuses a foreign job whose root does not map back to
   assert.throws(() => resolveCancelableJob(localCwd, "review-cancel-foreign-4"), /belongs to another checkout \(\/home\/user\/projF\); rerun cancel from there/);
 });
 
-test("an exact foreign lookup repairs only its dead worker in the physical legacy store", () => {
+test("cross-worktree lookup reconciles a dead worker after checkout removal", () => {
   const caller = makeTempDir();
-  const removed = path.join(caller, "removed-checkout");
-  const owner = path.join(os.homedir(), ".claude/plugins/data/codex-old/state", "old-worktree");
+  // Git records the canonical worktree root (macOS temp paths can be symlinks).
+  const removed = path.join(fs.realpathSync(caller), "removed-checkout");
+  fs.mkdirSync(removed);
+  const owner = resolveStateDir(removed);
+  fs.rmdirSync(removed);
   const job = { id: "task-cross-dead", workspaceRoot: removed, status: "running", pid: 2147483647 };
   const jobDir = path.join(owner, "jobs", job.id);
   fs.mkdirSync(jobDir, { recursive: true });
@@ -184,5 +187,16 @@ test("an exact foreign lookup repairs only its dead worker in the physical legac
   }
   assert.equal(JSON.parse(fs.readFileSync(path.join(owner, "state.json"))).jobs[0].status, "failed");
   assert.equal(fs.existsSync(removed), false);
+  assert.equal(fs.existsSync(path.join(resolveStateDir(caller), "jobs", job.id)), false);
+});
+
+test("a copied record with an unrelated PID stays read-only", () => {
+  const caller = makeTempDir();
+  const job = { id: "task-cross-copy", workspaceRoot: caller, status: "running", pid: 2147483647 };
+  seedJobInWorkspaceDir("copied-store", job);
+  const found = findJobByIdAcrossWorkspaces(caller, job.id);
+  assert.equal(found.job.status, "running");
+  const files = fs.readdirSync(path.join(found.workspaceStateDir, "jobs", job.id));
+  assert.deepEqual(files, ["job.json"]);
   assert.equal(fs.existsSync(path.join(resolveStateDir(caller), "jobs", job.id)), false);
 });
