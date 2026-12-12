@@ -23,7 +23,7 @@ The companion defaults effort to `xhigh` for a task and for a review, once, at t
 
 ## The reviewer role
 
-Most delegations here are an independent second opinion on work the host just did. Stay on the workhorse. The value is catching what the author missed, so tell Codex it did not write the change.
+Most delegations here are an independent second opinion on work the host just did. Stay on the default model. The value is catching what the author missed, so tell Codex it did not write the change.
 
 For local git changes, use the companion `review` / `adversarial-review` verbs. Those prompts already carry the review contract. Reach for a hand-built `task` prompt only when the target is not the working tree.
 

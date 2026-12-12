@@ -141,7 +141,7 @@ turn / review;job 持久化才用 shared core 的 **state-store / events / job /
   不同原因的風險。`tests/codex/turn-error-surfacing.test.mjs` 的 `decorated-turn-error` 把這個
   天花板釘成一條會咬的斷言,改比對邏輯它就會變。動 render 時**三種形狀都要各驗一次**。
   **預設 `gpt-6.3-astra`,閘住就失敗,不降級。** 1.6.4 拿掉 `gpt-6-sol` 單次重試,也拿掉
-  `gpt-6-luna` ticket lane。使用者點名才傳 `--model`;`gpt-6.2-sol` 是較快的 workhorse,不是預設。
+  `gpt-6-luna` ticket lane。使用者點名或要求較快時才傳 `--model`;`gpt-6.2-sol` 是較快的 workhorse,不是預設,審查也留在預設。
   不傳 service tier(沒有 Fast)。`ultra` 仍拒絕。`review` / `adversarial-review` 與 `task` 一樣預設
   effort `xhigh`;`review/start` 沒有 effort 欄,所以寫在該 thread 的 `model_reasoning_effort`。
   這兩個 verb 的 `--background` 走同一個 detached worker。app-server 以 `--enable image_generation` 啟動,

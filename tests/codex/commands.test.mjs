@@ -24,7 +24,10 @@ test("slash commands are gone; the skill is how the host calls Codex", () => {
   assert.match(skill, /none dropped, merged or softened/i);
   assert.match(skill, /Do not pass `gpt-6-sol` or `gpt-6-luna`/);
   assert.match(skill, /Do not pass a service tier/);
-  assert.match(skill, /gpt-6\.3-astra/);
+  const body = skill.replace(/^---[\s\S]*?\n---\n/, "");
+  assert.match(body, /The companion uses `gpt-6\.3-astra`/);
+  assert.match(body, /`--model` only when the user names a model or asks for a faster one/);
+  assert.match(body, /`gpt-6\.2-sol` only when the user asks for the faster model/);
   assert.match(skill, /imageGenerations\[\]\.savedPath/);
   assert.match(skill, /Images:/);
   assert.match(skill, /do not turn a failed or incomplete Codex run into a Claude-side implementation attempt/i);
@@ -62,7 +65,10 @@ test("model guidance keeps the workhorse and does not route to sol or luna", () 
   const promptingSkill = read("references/prompting.md");
 
   assert.match(promptingSkill, /\|\s*\*\*gpt-6\.3-astra\*\*\s*\|/);
-  assert.match(promptingSkill, /\|\s*\*\*gpt-6\.2-sol\*\*\s*\|/);
+  assert.match(promptingSkill, /\|\s*\*\*gpt-6\.2-sol\*\*\s*\|[^|]*\|[^|\n]*asks for speed/);
+  // Review guidance must not send hosts to the faster, non-default model.
+  assert.doesNotMatch(promptingSkill, /Stay on the workhorse/);
+  assert.match(promptingSkill, /\|\s*\*\*gpt-6\.3-astra\*\*\s*\|\s*\*\*frontier\*\* \(default\)/);
   assert.doesNotMatch(promptingSkill, /\|\s*\*\*gpt-6-luna\*\*\s*\|/);
   assert.doesNotMatch(promptingSkill, /\|\s*\*\*gpt-6-sol\*\*\s*\|/);
   assert.match(promptingSkill, /Do not pass `--model gpt-6-sol` or `--model gpt-6-luna`/);
