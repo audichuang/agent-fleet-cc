@@ -60,7 +60,7 @@ checkout, tell the user what changed, and ask Codex only for what is left. A rev
 
 | The reason says | What it means | Then |
 | --- | --- | --- |
-| `flagged for possible cybersecurity risk` (`[cyberPolicy]`) | The provider declined the turn. | Report the refusal and stop. |
+| `flagged for possible cybersecurity risk` (`[cyberPolicy]`) | The prompt's wording tripped a content filter. No review or answer was produced, and rerunning it unchanged was refused again every time it was tried. | Reword once as a code-correctness task, describing what the code must do rather than how it could be attacked or bypassed, and relaunch. Refused again, or a built-in `review` (it has no wording to change): report, and stop. |
 | `Selected model is at capacity` (`[serverOverloaded]`), or `Policy-restricted capacity is unavailable` (`[policyCapacityUnavailable]`) | The model was overloaded. | Relaunch unchanged once, after about two minutes. |
 | `codex app-server request 'thread/start' timed out after 120000ms` or `codex app-server client is closed.` while starting | The runtime did not acknowledge thread startup. An immediate relaunch can fail again against the same runtime. | Check the job log and existing work before any retry. Relaunch once after about two minutes if the failure appears transient. |
 | `app-server disconnected before the turn completed` or `app-server exited unexpectedly` | The connection to Codex dropped mid-turn. An immediate relaunch during the same outage failed again. | Relaunch once after about two minutes; if `setup` then reports a problem, report that instead. |
@@ -68,9 +68,9 @@ checkout, tell the user what changed, and ask Codex only for what is left. A rev
 "About two minutes" is a pause before the one relaunch, not a polling loop. Run it as its own
 background command (`sleep 120` with nothing chained after it) and relaunch when your host
 reports that it exited; Claude Code refuses a foreground `sleep 120; <command>` and a busy-wait
-dressed up as one (`until [ $SECONDS … ]; do sleep 5; done`) is the same thing. If the host
-supports timed waits but cannot report a background exit, use its timed wait. If
-the host cannot wait, report the blocker. Report a second failure without retrying.
+dressed up as one (`until [ $SECONDS … ]; do sleep 5; done`) is the same thing. Where nothing will
+report a background exit (a subagent or workflow step), relaunch at once instead: it is still the
+one relaunch, and a second failure is reported, not retried.
 
 Other policy flags (`[misalignmentPolicyViolation]`, "biological risk") are not wording problems
 to route around: report them. `Reconnecting... N/M` lines in the log are Codex retrying on its

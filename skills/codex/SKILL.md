@@ -64,5 +64,5 @@ Open one of these when the row matches. Each file is one hop from here.
 | [references/prompt-blocks.md](references/prompt-blocks.md) | You need a reusable section (stop rules, verification, retrieval budget) rather than writing one. |
 | [references/codex-prompt-recipes.md](references/codex-prompt-recipes.md) | You need a complete template for a task type — diagnosis, narrow fix, review, research. |
 | [references/codex-prompt-antipatterns.md](references/codex-prompt-antipatterns.md) | Checking a drafted prompt for lines that make GPT-6.x worse. |
-| [references/delivery-paths.md](references/delivery-paths.md) | Choosing a thread or a separate local Codex profile. |
+| [references/delivery-paths.md](references/delivery-paths.md) | Choosing a direct `task`, `task --resume-last`, a conversation fork, or a separate local Codex profile. |
 | [references/background-jobs.md](references/background-jobs.md) | You are about to launch with `--background`, or are waiting on a job — `wait`'s timeout and exit codes, the 30-minute check-in on a long job, a job `wait` no longer finds, the time cap, and how to tell a finished job. |

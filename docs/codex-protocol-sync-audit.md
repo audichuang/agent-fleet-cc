@@ -68,10 +68,10 @@ breaks) → `cosmetic` (additive, ignored fine) → `none`. Health: `bug` → `s
 
 ## GPT-6.3 Astra catalog and live turn check (2026-12-12)
 
-The delegated profile's `~/.codex-sub/models_cache.json` from CLI 0.177.1
+A second, delegation-only Codex profile's `models_cache.json` from CLI 0.177.1
 (`fetched_at` 2026-12-12T01:00:42Z) had a selectable `gpt-6.3-astra` entry
-including the companion's `xhigh` default. The personal profile's cache also had
-the entry. [OpenAI's Codex model guide](https://learn.chatgpt.com/docs/models)
+including the companion's `xhigh` default, and so did the default profile's
+cache. The slug matches [OpenAI's Codex model guide](https://learn.chatgpt.com/docs/models).
 
 When validating a model with the live engine, expose the intended launcher as
 `codex` on a test-local `PATH` and use an isolated checkout and companion data

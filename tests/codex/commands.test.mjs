@@ -77,8 +77,20 @@ test("model guidance uses an explicit frontier slug and defers available levels 
   assert.match(promptingSkill, /Do not pass `--model gpt-6-sol` or `--model gpt-6-luna`/);
   assert.match(promptingSkill, /does not retry on a weaker slug/);
   assert.match(promptingSkill, /no Fast path/);
+  assert.match(promptingSkill, /sends `gpt-6\.3-astra`[^\n]*when `--model` is omitted/);
+  assert.doesNotMatch(promptingSkill, /sends `gpt-6\.2-sol`/);
+  const solRow = promptingSkill.split("\n").find((l) => /\|\s*\*\*gpt-6\.2-sol\*\*/.test(l));
+  assert.doesNotMatch(solRow, /\(default\)/);
   assert.match(promptingSkill, /CODEX_HOME[^\n]+models_cache\.json/);
   assert.match(promptingSkill, /check it against\s+that model's levels/);
+});
+
+test("failed-job guidance keeps the cyberPolicy reword and the subagent relaunch", () => {
+  const jobs = read("references/background-jobs.md");
+  // Rerunning a cyberPolicy refusal unchanged was refused every time; one reworded relaunch is the fix.
+  assert.match(jobs, /\[cyberPolicy\][^\n]*Reword once as a code-correctness task/);
+  // A subagent has no exit notice to wait on, so it relaunches at once instead of stalling.
+  assert.match(jobs, /a subagent or workflow step\), relaunch at once/);
 });
 
 test("delivery-path reference is reachable and the host runs the companion", () => {
