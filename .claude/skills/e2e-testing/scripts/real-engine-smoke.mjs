@@ -8,6 +8,10 @@
 // What it asserts, per ready engine:
 //   - launch a real background job, cancel it, `wait` -> exit 2 (cancelled)   [all]
 //   - `wait --timeout-ms 0` on a still-active job returns FAST (no 240s block) [codex]
+//   - one tiny task and one adversarial-review run to completion: wait -> 0, the
+//     task's reply comes back, the review JSON parses, and the model in Codex's own
+//     rollout `turn_context` is the one the companion requested            [codex]
+//     (the cancel checks above prove nothing about a model or prompt change)
 //
 // It probes each engine's binary first and skips the ones that aren't there
 // (only ENOENT means missing — a binary that runs and exits non-zero still
@@ -18,7 +22,7 @@
 // Zero-dependency ESM. Read ../SKILL.md "Gotchas" for why each odd bit exists
 // (multi-line JSON parsing, no-pid seeding, watchdog/self-match cleanup traps).
 
-import { spawnSync } from "node:child_process";
+import { spawnSync, execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -76,6 +80,76 @@ function pruneState(roots, wsBase) {
   }
 }
 
+// The companion's request.model is only what it asked for; the rollout's
+// turn_context is what Codex actually ran. Rollouts live under whichever
+// CODEX_HOME the `codex` launcher uses, so search every ~/.codex* home.
+function rolloutModels(threadId) {
+  const homes = new Set([process.env.CODEX_HOME].filter(Boolean));
+  for (const n of fs.readdirSync(os.homedir())) if (n.startsWith(".codex")) homes.add(path.join(os.homedir(), n));
+  const walk = (dir) => {
+    let entries;
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return null; }
+    for (const e of entries) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) { const hit = walk(p); if (hit) return hit; }
+      else if (e.name.startsWith("rollout-") && e.name.includes(threadId)) return p;
+    }
+    return null;
+  };
+  for (const home of homes) {
+    for (const sub of ["sessions", "archived_sessions"]) {
+      const file = walk(path.join(home, sub));
+      if (!file) continue;
+      const models = new Set();
+      for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+        if (!line.includes('"turn_context"')) continue;
+        const m = parseJson(line)?.payload?.model;
+        if (m) models.add(m);
+      }
+      return [...models];
+    }
+  }
+  return null;
+}
+
+function completedRun(cfg, roots) {
+  const ws = fs.mkdtempSync(path.join(os.tmpdir(), "real-codex-full-"));
+  const wsBase = path.basename(ws);
+  const checks = [];
+  const git = (...a) => execFileSync("git", ["-c", "user.email=smoke@example.invalid", "-c", "user.name=smoke", ...a], { cwd: ws });
+  try {
+    fs.writeFileSync(path.join(ws, "math.mjs"), "export function add(a, b) {\n  return a + b;\n}\n");
+    git("init", "-q", "-b", "main"); git("add", "."); git("commit", "-qm", "init");
+    // A plain bug for the review to find; the task ignores it.
+    fs.writeFileSync(path.join(ws, "math.mjs"), "export function add(a, b) {\n  return a - b;\n}\n");
+    fs.writeFileSync(path.join(ws, "..", wsBase + ".prompt"), "Reply with exactly the single word SMOKE-PONG and nothing else. Do not run commands or edit files.");
+    const runs = [
+      { label: "task", args: ["task", "--background", "--json", "--cwd", ws, "--prompt-file", path.join(ws, "..", wsBase + ".prompt")] },
+      { label: "adversarial-review", args: ["adversarial-review", "--background", "--json", "--cwd", ws, "focus on arithmetic correctness"] },
+    ];
+    for (const r of runs) {
+      const id = parseJson(run([cfg.script, ...r.args], { cwd: ws }).stdout)?.jobId;
+      if (!id) { checks.push({ label: `${r.label} launches`, pass: false, info: "no jobId" }); continue; }
+      const w = run([cfg.script, "wait", id, "--cwd", ws, "--timeout-ms", "540000"], { cwd: ws, timeout: 560000 });
+      const job = parseJson(run([cfg.script, "result", id, "--cwd", ws, "--json"], { cwd: ws }).stdout)?.job;
+      const res = job?.result;
+      const ok = r.label === "task"
+        ? w.status === 0 && /SMOKE-PONG/.test(res?.rawOutput ?? "")
+        : w.status === 0 && res?.result?.verdict && res?.parseError == null;
+      checks.push({ label: `${r.label} completes and its answer parses`, pass: Boolean(ok), info: `exit=${w.status}` });
+      const wanted = job?.request?.model;
+      const actual = job?.threadId ? rolloutModels(job.threadId) : null;
+      if (actual === null) checks.push({ label: `${r.label} model (rollout not found; not checked)`, pass: true, info: `requested=${wanted}` });
+      else checks.push({ label: `${r.label} ran on the requested model`, pass: actual.length === 1 && actual[0] === wanted, info: `requested=${wanted}, rollout=${actual.join(",")}` });
+    }
+    return checks;
+  } finally {
+    fs.rmSync(path.join(ws, "..", wsBase + ".prompt"), { force: true });
+    fs.rmSync(ws, { recursive: true, force: true });
+    pruneState(roots, wsBase);
+  }
+}
+
 const ENGINES = {
   codex: {
     script: path.join(REPO, "skills/codex/scripts/codex-companion.mjs"),
@@ -125,6 +199,7 @@ function smokeEngine(name, cfg, roots) {
       info: `exit=${w.status}, status=${jobStatus}`,
     });
 
+    if (name === "codex") checks.push(...completedRun(cfg, roots));
     return { name, checks };
   } finally {
     fs.rmSync(ws, { recursive: true, force: true });

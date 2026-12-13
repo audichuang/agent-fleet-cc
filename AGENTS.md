@@ -57,6 +57,11 @@ When **adding** a skill, the only existing files you may edit are:
   one fix for a test that was green for the wrong reason. A guard that has to *guess* — at shell
   syntax, at a heredoc spelling — fails both ways at once, so prefer an invariant with no grammar
   to get wrong.
+- **Slimming shipped prose keeps the rules that came from real failures.** Before deleting a
+  sentence from a skill, `git log -S'<sentence>'` it; a rule whose commit cites transcripts or an
+  incident moves or stays, it does not vanish with the trim. The 6.3-astra prompt rewrite silently
+  dropped the cyberPolicy reword-and-relaunch and the subagent relaunch-at-once rules; only review
+  caught it.
 - **Never enumerate an engine's runtime catalog in shipped prose** — models, effort levels, tool
   names. Point at the authority instead (codex: the offline recipe in its
   audit doc) and say the levels are per-model. A written-down list reads authoritative and rots

@@ -57,12 +57,15 @@ node .claude/skills/e2e-testing/scripts/real-engine-smoke.mjs
 ```
 
 It drives each ready engine through a real background job and asserts the live
-exit-code contract (see below), then cleans up after itself. It exits non-zero if
+exit-code contract (see below), then runs one tiny `task` and one `adversarial-review`
+to completion and checks that the answer parses and that Codex's own rollout ran the
+model the companion requested — the check to run after a default-model or prompt
+change, which the cancelled jobs cannot catch. It cleans up after itself. It exits non-zero if
 any engine violates the contract, and skips engines that aren't ready. Read
 [scripts/real-engine-smoke.mjs](scripts/real-engine-smoke.mjs) to see exactly
 what it runs; extend it when a new behavior needs a live-engine check.
 
-It costs real model tokens (it cancels jobs fast to keep that minimal). Run it
+It costs real model tokens (two short completed turns; the rest are cancelled fast). Run it
 before a release or after a change to the shared control plane — not on every
 edit.
 
