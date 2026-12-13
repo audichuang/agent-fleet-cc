@@ -2,7 +2,7 @@
 // real-engine-smoke.mjs — Layer-2 E2E: drive the REAL installed engines
 // (codex) through a live background job and assert its `wait` exit-code
 // contract. This is a MANUAL gate: it spends real
-// model tokens (jobs are cancelled within ~seconds to keep that minimal) and
+// model tokens (two short turns run to completion; the rest are cancelled within ~seconds) and
 // needs the engines to be authed. It is intentionally NOT part of `npm test`.
 //
 // What it asserts, per ready engine:
@@ -116,7 +116,7 @@ function completedRun(cfg, roots) {
   const ws = fs.mkdtempSync(path.join(os.tmpdir(), "real-codex-full-"));
   const wsBase = path.basename(ws);
   const checks = [];
-  const git = (...a) => execFileSync("git", ["-c", "user.email=smoke@example.invalid", "-c", "user.name=smoke", ...a], { cwd: ws });
+  const git = (...a) => execFileSync("git", ["-c", "user.email=smoke@example.invalid", "-c", "user.name=smoke", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...a], { cwd: ws, stdio: "pipe" });
   try {
     fs.writeFileSync(path.join(ws, "math.mjs"), "export function add(a, b) {\n  return a + b;\n}\n");
     git("init", "-q", "-b", "main"); git("add", "."); git("commit", "-qm", "init");
@@ -131,6 +131,8 @@ function completedRun(cfg, roots) {
       const id = parseJson(run([cfg.script, ...r.args], { cwd: ws }).stdout)?.jobId;
       if (!id) { checks.push({ label: `${r.label} launches`, pass: false, info: "no jobId" }); continue; }
       const w = run([cfg.script, "wait", id, "--cwd", ws, "--timeout-ms", "540000"], { cwd: ws, timeout: 560000 });
+      // Not terminal: cancel before the workspace and its state are deleted, or the turn keeps spending quota untracked.
+      if (w.status !== 0 && w.status !== 1 && w.status !== 2) run([cfg.script, "cancel", id, "--cwd", ws, "--json"], { cwd: ws, timeout: 30000 });
       const job = parseJson(run([cfg.script, "result", id, "--cwd", ws, "--json"], { cwd: ws }).stdout)?.job;
       const res = job?.result;
       const ok = r.label === "task"
@@ -139,9 +141,12 @@ function completedRun(cfg, roots) {
       checks.push({ label: `${r.label} completes and its answer parses`, pass: Boolean(ok), info: `exit=${w.status}` });
       const wanted = job?.request?.model;
       const actual = job?.threadId ? rolloutModels(job.threadId) : null;
-      if (actual === null) checks.push({ label: `${r.label} model (rollout not found; not checked)`, pass: true, info: `requested=${wanted}` });
+      if (actual === null || actual.length === 0) checks.push({ label: `${r.label} model (no rollout turn_context found; not checked)`, pass: true, info: `requested=${wanted}` });
       else checks.push({ label: `${r.label} ran on the requested model`, pass: actual.length === 1 && actual[0] === wanted, info: `requested=${wanted}, rollout=${actual.join(",")}` });
     }
+    return checks;
+  } catch (err) {
+    checks.push({ label: "completed-run setup", pass: false, info: String(err.message).split("\n")[0] });
     return checks;
   } finally {
     fs.rmSync(path.join(ws, "..", wsBase + ".prompt"), { force: true });
