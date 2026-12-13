@@ -7,19 +7,27 @@ how to get there. [OpenAI's Codex prompting guide](https://learn.chatgpt.com/doc
 
 ## Model selection
 
-Use the companion default for routine coding, diagnosis, and review. When the user
-asks for the frontier model for hard work across packages or services, pass
-`--model gpt-6.3-astra`. If the user names another model, pass its exact Codex slug.
-Use Codex slugs as shown in the catalog. If access is gated, report the failure
-with the requested slug. The companion does not retry on a weaker slug. [OpenAI's Codex model guide](https://learn.chatgpt.com/docs/models)
+The companion sends `gpt-6.3-astra` at `xhigh` when `--model` is omitted. That is the
+right model for coding, diagnosis, and review, so leave `--model` unset. When the user
+asks for a faster run, pass `--model gpt-6.2-sol`. If the user names another model, pass
+its exact Codex slug. [OpenAI's Codex model guide](https://learn.chatgpt.com/docs/models)
+
+| Model | Job | Route here when |
+| --- | --- | --- |
+| **gpt-6.3-astra** | **frontier** (default) | Coding, planning, diagnosis, review, and long runs. The companion sends this when `--model` is omitted. |
+| **gpt-6.2-sol** | **workhorse** | Faster everyday work, and only when the user asks for speed or names it (`--model gpt-6.2-sol`). |
+
+Pass an explicit slug. The companion does not rewrite names. The old family alias `gpt-5.6` was rejected with HTTP 400, so do not invent a `gpt-6.3` alias either. Do not pass `--model gpt-6-sol` or `--model gpt-6-luna`. If the requested slug is gated, the turn fails with the gate message; the companion does not retry on a weaker slug. Do not pass a service tier. The companion has no Fast path. `gpt-6.3-astra` can generate images: the companion enables `image_generation` and returns each saved path.
 
 Check the available model and its supported reasoning levels in the current CLI
 catalog. Read `${CODEX_HOME:-$HOME/.codex}/models_cache.json` for the profile the
 worker actually uses, and check its fetch date and CLI version. `setup` can also
-probe that session's catalog when logged in. The companion normally sends
-`xhigh` for tasks and reviews. Pass `--effort` when requested and check it against
-that model's levels and the companion's supported values. Use fixed effort here.
-For Ultra or Persistent mode, use a supported Codex client in the model guide.
+probe that session's catalog when logged in, and warns when the configured default
+is missing. The companion sends `xhigh` for tasks and reviews, once, at the start of
+the run. Pass `--effort` only when requested, and check it against
+that model's levels and the companion's supported values. The catalog advertises
+levels the companion refuses (`ultra` hands the turn to agents this runner cannot
+observe); for Ultra or Persistent mode, use a supported Codex client in the model guide.
 
 ## Task prompts
 
@@ -31,7 +39,9 @@ For Ultra or Persistent mode, use a supported Codex client in the model guide.
 - Name the interfaces, behavior, scope, and permissions the task depends on.
   Specify the allowed tools or give a usage example when there is a genuine
   restriction or an unfamiliar workflow. Keep durable project rules in
-  `AGENTS.md` and recurring methods in a skill.
+  `AGENTS.md` and recurring methods in a skill. A delegated run follows the
+  target repo's `AGENTS.md` closely, so a rule like "confirm before X" can stop it;
+  when the job needs X, say these instructions take precedence for this task.
 - Ask for a short plan when the approach has several dependent stages or the
   choice of approach matters. Set checkpoints and a measurable stopping
   condition for long work. For routine changes, give the relevant check and let
@@ -69,6 +79,8 @@ For Ultra or Persistent mode, use a supported Codex client in the model guide.
 
 ## Reviews and follow-ups
 
+Most delegations here are an independent second opinion on work the host just did.
+Stay on the default model. Tell Codex it did not write the change.
 Use `review` or `adversarial-review` for local git changes. The reviewer should
 judge the diff independently and tie each material finding to a location and a
 concrete failure. Use `task` when the task is diagnosis, planning, implementation,

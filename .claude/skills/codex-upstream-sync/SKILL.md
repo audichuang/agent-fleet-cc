@@ -31,7 +31,10 @@ this skill says when to escalate to them.
    `--since <sha>` overrides the forward look's start (default: the newest Audit-log row's
    commit) and `--pin-from <ref>` the pin sections' start (default: the newest recorded pin).
    `--json` gives the same report as data. Exit 0: nothing removed at the installed pin.
-   Exit 1: something the installed binary removed needs a verdict. Exit 2: the check could not
+   Exit 1: something the installed binary removed needs a verdict. Since 0.176 one version can
+   match several `release/<major.minor>-<sha>` siblings; on a re-run of the version the newest
+   row already audited, the siblings' own commits show as `dropped` against its pin. That is not
+   drift: confirm the newest row names this version and its pin, and go to step 6. Exit 2: the check could not
    run (no release ref matches the binary, or the recorded pin is not in the checkout); its
    message says what to fetch.
 

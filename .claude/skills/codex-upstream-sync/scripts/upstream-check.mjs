@@ -67,6 +67,14 @@ export function refMatchesVersion(ref, version) {
   return next === undefined || !/[0-9]/.test(next);
 }
 
+// Since 0.176 upstream also cuts release/<major.minor>-<sha> branches. Only a stable x.y.z
+// may match one: a prerelease keeps its exact release/<version> branch.
+export function refMatchesRelease(ref, version) {
+  if (refMatchesVersion(ref, version)) return true;
+  const minor = version.match(/^(\d+\.\d+)\.\d+$/)?.[1];
+  return Boolean(minor) && new RegExp(`(^|/)release/${minor.replace(".", "\\.")}-[0-9a-f]{7,40}$`).test(ref);
+}
+
 export function parseCliVersion(text) {
   return text.match(/(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)/)?.[1] ?? null;
 }
@@ -228,10 +236,12 @@ function findPin(git, version, tmp) {
     .stdout.trim()
     .split("\n");
   const want = new Map(rels.map((r, i) => [r, hashes[i]]));
-  const refs = git("for-each-ref", "--format=%(refname:short)", `refs/remotes/origin/release/${version}*`, `refs/heads/release/${version}*`)
+  const minor = version.match(/^\d+\.\d+/)?.[0];
+  const refs = git("for-each-ref", "--format=%(refname:short)", `refs/remotes/origin/release/${version}*`, `refs/heads/release/${version}*`,
+    `refs/remotes/origin/release/${minor}-*`, `refs/heads/release/${minor}-*`)
     .split("\n")
     .filter(Boolean)
-    .filter((ref) => refMatchesVersion(ref, version));
+    .filter((ref) => refMatchesRelease(ref, version));
   const matches = refs.filter((ref) => {
     const tree = git("ls-tree", "-r", ref, "--", SCHEMA_DIR).split("\n").filter(Boolean);
     if (tree.length !== want.size) return false;

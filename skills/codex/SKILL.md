@@ -1,6 +1,6 @@
 ---
 name: codex
-description: Use when the user asks Codex to review, diagnose, implement, or generate an image, or to draft a prompt for Codex. For delegated work, the host runs the companion unless the user names another launcher.
+description: Runs Codex for a review, a check, a diagnosis, an implementation, or an image, and is consulted before any Codex payload is shown. Use it whenever the user asks Codex to do something, in any language ("ask codex", "請 codex", "讓 Codex 跑"), instead of opening Codex in a terminal, tmux or a worktree manager (unless the user names that tool), even when earlier rounds ran that way. The host runs the companion script. Findings are never auto-fixed unless the user asked for a fix loop, a failed or never-invoked run is reported rather than replaced, and generated image files are shown. Default model is gpt-6.3-astra.
 ---
 
 ## Calling Codex
@@ -23,7 +23,7 @@ node "${CLAUDE_SKILL_DIR}/scripts/codex-companion.mjs" <verb> ...
 
 This skill cannot have Codex operate a live screen (click, type or scroll in a GUI app or a web page, log in on a site, screenshot an app, a real-UI or manual QA round). The Codex desktop app it used to drive no longer accepts outside connections. When the user asks for that, say this skill cannot do it; do not run it on the CLI instead. For a mixed request (fix a bug, then click through to check it), run the code part as a normal `task` and tell the user the live-screen part was not done. A CLI run may list computer-use tools, because the app's plugins are shared through `~/.codex/config.toml`, but there they fail to launch apps or screenshot the wrong window: never accept UI results from a CLI run. Code, commands or text *about* a UI (fix a component, write a Playwright or E2E test, fetch a URL, run headless tests) is ordinary `task` work. Leave `--backend` unset. A mistyped option stops the launch with `has no option` and a guess; fix the spelling and relaunch, never drop the misspelled option.
 
-Leave `--model` and `--effort` unset for ordinary delegation. The built-in defaults are `gpt-6.2-sol` at `xhigh`. When the user asks for GPT-6.3 Astra or the frontier model, pass `--model gpt-6.3-astra`. Honor other explicitly named models by exact slug. Do not pass `gpt-6-sol` or `gpt-6-luna`. Do not pass a service tier. Pass `--effort` only when requested and supported by both the chosen model and the companion.
+Leave `--model` unset. The companion uses `gpt-6.3-astra` at `xhigh`, the strongest model, which is what this delegation is for. Pass `--model` only when the user names a model or asks for a faster one. Do not pass `gpt-6-sol` or `gpt-6-luna`. Do not pass a service tier. `gpt-6.2-sol` only when the user asks for the faster model. Leave `--effort` unset as well: the companion runs at `xhigh`. Pass `--effort` only when the user names a level, which is per-model (`prompting.md` says where the catalog lists them).
 
 Before drafting or sending a custom prompt, read `references/prompting.md`. Give the intended result, relevant context, constraints, and a check that shows the work is done.
 
