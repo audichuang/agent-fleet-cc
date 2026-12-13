@@ -146,7 +146,7 @@ function completedRun(cfg, roots) {
     }
     return checks;
   } catch (err) {
-    checks.push({ label: "completed-run setup", pass: false, info: String(err.message).split("\n")[0] });
+    checks.push({ label: "completed run", pass: false, info: String(err.stderr || err.message).trim().split("\n")[0] });
     return checks;
   } finally {
     fs.rmSync(path.join(ws, "..", wsBase + ".prompt"), { force: true });
