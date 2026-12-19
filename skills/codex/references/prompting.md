@@ -17,7 +17,9 @@ its exact Codex slug. [OpenAI's Codex model guide](https://learn.chatgpt.com/doc
 | **gpt-6.3-astra** | **frontier** (default) | Coding, planning, diagnosis, review, and long runs. The companion sends this when `--model` is omitted. |
 | **gpt-6.2-sol** | **workhorse** | Faster everyday work, and only when the user asks for speed or names it (`--model gpt-6.2-sol`). |
 
-Pass an explicit slug. The companion does not rewrite names. The old family alias `gpt-5.6` was rejected with HTTP 400, so do not invent a `gpt-6.3` alias either. Do not pass `--model gpt-6-sol` or `--model gpt-6-luna`. If the requested slug is gated, the turn fails with the gate message; the companion does not retry on a weaker slug. Do not pass a service tier. The companion has no Fast path. `gpt-6.3-astra` can generate images: the companion enables `image_generation` and returns each saved path.
+Pass an explicit slug. The companion does not rewrite names. The old family alias `gpt-5.6` was rejected with HTTP 400, so do not invent a `gpt-6.3` alias either. When the user names a model loosely ("luna"), find its exact slug in the catalog below and pass that: several generations of one name can be listed, so ask which when the name fits more than one. A model the user named is never refused or replaced with the default. Do not pass a service tier.
+
+The host never picks a weaker model on its own. If the default is unavailable to the account, the turn fails with the provider's message; the companion does not retry on a weaker slug, and neither should you. Report the failure and let the user choose. The companion has no Fast path. `gpt-6.3-astra` can generate images: the companion enables `image_generation` and returns each saved path.
 
 Check the available model and its supported reasoning levels in the current CLI
 catalog. Read `${CODEX_HOME:-$HOME/.codex}/models_cache.json` for the profile the

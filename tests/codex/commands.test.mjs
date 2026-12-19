@@ -22,7 +22,11 @@ test("slash commands are gone; the skill is how the host calls Codex", () => {
   assert.match(skill, /task --resume-last/);
   assert.match(skill, /Read the companion stdout in full/i);
   assert.match(skill, /none dropped, merged or softened/i);
-  assert.match(skill, /Do not pass `gpt-6-sol` or `gpt-6-luna`/);
+  // "Do not pass `gpt-6-sol` or `gpt-6-luna`" was read as a ban: a host refused the model the
+  // user had asked for by name. The rule is about who chooses, so no slug is forbidden.
+  assert.doesNotMatch(skill, /Do not pass `(--model )?gpt-/);
+  assert.match(skill, /A model the user names is always passed, as its exact slug/);
+  assert.match(skill, /Never pick a weaker model yourself/);
   assert.match(skill, /Do not pass a service tier/);
   const body = skill.replace(/^---[\s\S]*?\n---\n/, "");
   assert.match(body, /The companion uses `gpt-6\.3-astra`/);
@@ -74,7 +78,9 @@ test("model guidance uses an explicit frontier slug and defers available levels 
   assert.match(promptingSkill, /\|\s*\*\*gpt-6\.3-astra\*\*\s*\|\s*\*\*frontier\*\* \(default\)/);
   assert.doesNotMatch(promptingSkill, /\|\s*\*\*gpt-6-luna\*\*\s*\|/);
   assert.doesNotMatch(promptingSkill, /\|\s*\*\*gpt-6-sol\*\*\s*\|/);
-  assert.match(promptingSkill, /Do not pass `--model gpt-6-sol` or `--model gpt-6-luna`/);
+  assert.doesNotMatch(promptingSkill, /Do not pass `(--model )?gpt-/);
+  assert.match(promptingSkill, /A model the user named is never refused or replaced with the default/);
+  assert.match(promptingSkill, /never picks a weaker model on its own/);
   assert.match(promptingSkill, /does not retry on a weaker slug/);
   assert.match(promptingSkill, /no Fast path/);
   assert.match(promptingSkill, /sends `gpt-6\.3-astra`[^\n]*when `--model` is omitted/);
