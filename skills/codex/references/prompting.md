@@ -17,9 +17,9 @@ its exact Codex slug. [OpenAI's Codex model guide](https://learn.chatgpt.com/doc
 | **gpt-6.3-astra** | **frontier** (default) | Coding, planning, diagnosis, review, and long runs. The companion sends this when `--model` is omitted. |
 | **gpt-6.2-sol** | **workhorse** | Faster everyday work, and only when the user asks for speed or names it (`--model gpt-6.2-sol`). |
 
-Pass an explicit slug. The companion does not rewrite names. The old family alias `gpt-5.6` was rejected with HTTP 400, so do not invent a `gpt-6.3` alias either. When the user names a model loosely ("luna"), find its exact slug in the catalog below and pass that: several generations of one name can be listed, so ask which when the name fits more than one. A model the user named is never refused or replaced with the default. Do not pass a service tier.
+Pass an explicit slug. The companion does not rewrite names. The old family alias `gpt-5.6` was rejected with HTTP 400, so do not invent a `gpt-6.3` alias either. When the user names a model loosely ("luna"), find its exact slug in the catalog below and pass that: several generations of one name can be listed, so ask which when the name fits more than one, and ask for the exact slug when none fits. A model the user named is never refused or replaced with the default. Do not pass a service tier.
 
-The host never picks a weaker model on its own. If the default is unavailable to the account, the turn fails with the provider's message; the companion does not retry on a weaker slug, and neither should you. Report the failure and let the user choose. The companion has no Fast path. `gpt-6.3-astra` can generate images: the companion enables `image_generation` and returns each saved path.
+Unless the user asked for a model or for speed, the host never switches models on its own. If the model sent, the default or one the user named, is unavailable to the account, the turn fails with the provider's message; the companion does not retry on a weaker slug, and neither should you. Report the failure and let the user choose. The companion has no Fast path. `gpt-6.3-astra` can generate images: the companion enables `image_generation` and returns each saved path.
 
 Check the available model and its supported reasoning levels in the current CLI
 catalog. Read `${CODEX_HOME:-$HOME/.codex}/models_cache.json` for the profile the
@@ -82,7 +82,7 @@ observe); for Ultra or Persistent mode, use a supported Codex client in the mode
 ## Reviews and follow-ups
 
 Most delegations here are an independent second opinion on work the host just did.
-Stay on the default model. Tell Codex it did not write the change.
+Stay on the default model unless the user names one. Tell Codex it did not write the change.
 Use `review` or `adversarial-review` for local git changes. The reviewer should
 judge the diff independently and tie each material finding to a location and a
 concrete failure. Use `task` when the task is diagnosis, planning, implementation,

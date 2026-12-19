@@ -26,7 +26,7 @@ test("slash commands are gone; the skill is how the host calls Codex", () => {
   // user had asked for by name. The rule is about who chooses, so no slug is forbidden.
   assert.doesNotMatch(skill, /Do not pass `(--model )?gpt-/);
   assert.match(skill, /A model the user names is always passed, as its exact slug/);
-  assert.match(skill, /Never pick a weaker model yourself/);
+  assert.match(skill, /Apart from those two requests, never switch models yourself/);
   assert.match(skill, /Do not pass a service tier/);
   const body = skill.replace(/^---[\s\S]*?\n---\n/, "");
   assert.match(body, /The companion uses `gpt-6\.3-astra`/);
@@ -73,14 +73,15 @@ test("model guidance uses an explicit frontier slug and defers available levels 
   // Review guidance must not send hosts to the faster, non-default model.
   assert.doesNotMatch(promptingSkill, /Stay on the workhorse/);
   const reviewerRole = promptingSkill.split("## Reviews and follow-ups")[1].split("\n## ")[0];
-  assert.match(reviewerRole, /Stay on the default model\./);
+  assert.match(reviewerRole, /Stay on the default model unless the user names one\./);
   assert.doesNotMatch(reviewerRole, /--model/);
   assert.match(promptingSkill, /\|\s*\*\*gpt-6\.3-astra\*\*\s*\|\s*\*\*frontier\*\* \(default\)/);
   assert.doesNotMatch(promptingSkill, /\|\s*\*\*gpt-6-luna\*\*\s*\|/);
   assert.doesNotMatch(promptingSkill, /\|\s*\*\*gpt-6-sol\*\*\s*\|/);
   assert.doesNotMatch(promptingSkill, /Do not pass `(--model )?gpt-/);
   assert.match(promptingSkill, /A model the user named is never refused or replaced with the default/);
-  assert.match(promptingSkill, /never picks a weaker model on its own/);
+  assert.match(promptingSkill, /the host never switches models on its own/);
+  assert.match(promptingSkill, /the default or one the user named, is unavailable/);
   assert.match(promptingSkill, /does not retry on a weaker slug/);
   assert.match(promptingSkill, /no Fast path/);
   assert.match(promptingSkill, /sends `gpt-6\.3-astra`[^\n]*when `--model` is omitted/);
