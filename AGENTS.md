@@ -62,6 +62,11 @@ When **adding** a skill, the only existing files you may edit are:
   incident moves or stays, it does not vanish with the trim. The 6.3-astra prompt rewrite silently
   dropped the cyberPolicy reword-and-relaunch and the subagent relaunch-at-once rules; only review
   caught it.
+- **A prohibition in shipped prose says who it binds and when it does not apply.** A host follows
+  `Do not pass X` to the letter: codex's `Do not pass gpt-6-sol or gpt-6-luna` meant "do not
+  downgrade on your own", and a host refused the model the user had asked for by name. Write the
+  rule as who decides. When you reword one, grep the skill for every other sentence stating it: the
+  review section's `Stay on the default model` still carried the ban after the first fix.
 - **Never enumerate an engine's runtime catalog in shipped prose** — models, effort levels, tool
   names. Point at the authority instead (codex: the offline recipe in its
   audit doc) and say the levels are per-model. A written-down list reads authoritative and rots
