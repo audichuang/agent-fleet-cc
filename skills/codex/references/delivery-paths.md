@@ -37,16 +37,20 @@ reply to land there; tell them about the permission change first.
    copy's `thread_id`. `--disable goals` keeps the copy from resuming a goal the original was
    working on; leave it out only when the user wants that goal continued.
    ```bash
-   CODEX_HOME=<home> <real codex> exec --disable goals --json fork <id> < /dev/null
+   env -u CODEX_SQLITE_HOME CODEX_HOME=<home> <real codex> exec --disable goals --json fork <id> < /dev/null
    ```
+   The unset variables would otherwise tie the run to the profile your shell was set up for.
 3. Talk to the copy through the companion, every round, with the same environment:
    ```bash
-   env CODEX_HOME=<home> PATH="<real codex's directory>:$PATH" CODEX_COMPANION_DATA=<its own dir> CODEX_SANDBOX_MODE=read-only \
+   env -u CODEX_SQLITE_HOME -u CODEX_COMPANION_APP_SERVER_ENDPOINT CODEX_HOME=<home> \
+     PATH="<real codex's directory>:$PATH" CODEX_COMPANION_DATA=<its own dir> CODEX_SANDBOX_MODE=read-only \
      node "<skill-dir>/scripts/codex-companion.mjs" task --thread <copy id> --prompt-file <file>
    ```
    Always send a prompt: without one the companion tells Codex to carry on with the old task. Drop
    `CODEX_SANDBOX_MODE` only when the user wants files changed. The original may still be running and
-   editing the same checkout, so first make sure it has stopped.
+   editing the same checkout, so first make sure it has stopped. Keep one sandbox per copy: a
+   thread still loaded from the last round ignores a changed one, so to go from editing to a
+   read-only review, or back, copy the copy (step 2 with its id) and continue in that.
 
 The user's app shows only the original: say that the discussion is in a copy, and relay the answers.
 
