@@ -78,6 +78,7 @@ test("every --flag the skill's docs name is one --help lists", async () => {
   const skillDir = path.dirname(path.dirname(SCRIPT));
   const NOT_COMPANION_FLAGS = new Set([
     "--help", // the help flag itself
+    "--disable", // the Codex CLI own flag, in the exec fork line of delivery-paths.md
     "--timeout" // SKILL.md names it to say there is none (`--timeout-ms` is the flag)
   ]);
   const docs = [

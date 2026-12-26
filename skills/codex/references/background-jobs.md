@@ -64,6 +64,7 @@ checkout, tell the user what changed, and ask Codex only for what is left. A rev
 | `Selected model is at capacity` (`[serverOverloaded]`), or `Policy-restricted capacity is unavailable` (`[policyCapacityUnavailable]`) | The model was overloaded. | Relaunch unchanged once, after about two minutes. |
 | `codex app-server request 'thread/start' timed out after 120000ms` or `codex app-server client is closed.` while starting | The runtime did not acknowledge thread startup. An immediate relaunch can fail again against the same runtime. | Check the job log and existing work before any retry. Relaunch once after about two minutes if the failure appears transient. |
 | `app-server disconnected before the turn completed` or `app-server exited unexpectedly` | The connection to Codex dropped mid-turn. An immediate relaunch during the same outage failed again. | Relaunch once after about two minutes; if `setup` then reports a problem, report that instead. |
+| `no rollout found for thread id` or `already has an active writer` | `task --thread` could not open that thread; nothing was sent to it. | For a conversation the user named, follow delivery-paths.md, "A conversation the user names". Otherwise report it. |
 
 "About two minutes" is a pause before the one relaunch, not a polling loop. Run it as its own
 background command (`sleep 120` with nothing chained after it) and relaunch when your host

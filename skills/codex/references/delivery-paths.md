@@ -25,28 +25,30 @@ Related follow-ups belong on one thread. Unrelated work gets a fresh thread: a l
 ## A conversation the user names
 
 The id in `codex://threads/<id>`, or a session id from the desktop app or a terminal, is a thread
-id. Try `task --thread <id>` first. Two errors have a way forward, and neither has sent anything
-to the conversation:
+id. Continue a **copy** of it. `task --thread` on the original saves the companion's full access
+and no-approval settings into the user's own conversation, and fails anyway while the desktop app
+has it open (`already has an active writer`). Use the original only when the user asks for the
+reply to land there; tell them about the permission change first.
 
-| Error | Cause | Then |
-| --- | --- | --- |
-| `no rollout found for thread id` | It is stored under another Codex home. The `codex` on `PATH` can be a wrapper that sends agents to a separate one. | Find the home: `find ~/.codex* -name "rollout-*<id>*.jsonl"`. Rerun with `CODEX_HOME` set to it, the real binary's directory first on `PATH` (`which -a codex` lists both), and a `CODEX_COMPANION_DATA` of its own (next section). |
-| `already has an active writer` | The user's desktop app or a terminal has it open, and a thread takes one writer. | Copy it, below. Do not ask the user to quit the app, and do not wait for it. |
+1. Find its Codex home: `find ~/.codex* -name "rollout-*<id>*.jsonl*"` (older ones are compressed to
+   `.jsonl.zst`). It can differ from the one your `codex` uses, since the `codex` on `PATH` may be a
+   wrapper that sends agents to a home of their own; `which -a codex` also lists the real binary.
+2. Copy it, from the checkout it is about. With no prompt this runs no model turn; it prints the
+   copy's `thread_id`. `--disable goals` keeps the copy from resuming a goal the original was
+   working on; leave it out only when the user wants that goal continued.
+   ```bash
+   CODEX_HOME=<home> <real codex> exec --disable goals --json fork <id> < /dev/null
+   ```
+3. Talk to the copy through the companion, every round, with the same environment:
+   ```bash
+   env CODEX_HOME=<home> PATH="<real codex's directory>:$PATH" CODEX_COMPANION_DATA=<its own dir> CODEX_SANDBOX_MODE=read-only \
+     node "<skill-dir>/scripts/codex-companion.mjs" task --thread <copy id> --prompt-file <file>
+   ```
+   Always send a prompt: without one the companion tells Codex to carry on with the old task. Drop
+   `CODEX_SANDBOX_MODE` only when the user wants files changed. The original may still be running and
+   editing the same checkout, so first make sure it has stopped.
 
-The copy starts with the whole history and leaves the original alone. The companion has no verb
-for it, so this first turn is a raw call, run from the checkout the conversation is about:
-
-```bash
-CODEX_HOME=<home> <real codex> exec -s read-only -o <answer-file> fork <id> - < <prompt-file> > <log> 2>&1; echo $?
-grep '^session id:' <log>
-```
-
-The answer is in `<answer-file>`; the `session id` is the copy's. Drop `-s read-only` only when the
-user asked Codex to change files. Later rounds go through the companion as
-`task --thread <copy id>`, with the same environment as in the table, so they are recorded. A
-`task` runs with full access whatever the first turn had: for a review, say in the prompt that it
-must not edit. Tell the user the discussion is in a copy and will not appear in the conversation
-they have open.
+The user's app shows only the original: say that the discussion is in a copy, and relay the answers.
 
 ## Separate local Codex profiles
 
