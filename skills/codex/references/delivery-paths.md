@@ -22,6 +22,32 @@ the same whichever path you pick — the work is identical once it reaches the e
 
 Related follow-ups belong on one thread. Unrelated work gets a fresh thread: a long chain grows the context the next turn has to recall.
 
+## A conversation the user names
+
+The id in `codex://threads/<id>`, or a session id from the desktop app or a terminal, is a thread
+id. Try `task --thread <id>` first. Two errors have a way forward, and neither has sent anything
+to the conversation:
+
+| Error | Cause | Then |
+| --- | --- | --- |
+| `no rollout found for thread id` | It is stored under another Codex home. The `codex` on `PATH` can be a wrapper that sends agents to a separate one. | Find the home: `find ~/.codex* -name "rollout-*<id>*.jsonl"`. Rerun with `CODEX_HOME` set to it, the real binary's directory first on `PATH` (`which -a codex` lists both), and a `CODEX_COMPANION_DATA` of its own (next section). |
+| `already has an active writer` | The user's desktop app or a terminal has it open, and a thread takes one writer. | Copy it, below. Do not ask the user to quit the app, and do not wait for it. |
+
+The copy starts with the whole history and leaves the original alone. The companion has no verb
+for it, so this first turn is a raw call, run from the checkout the conversation is about:
+
+```bash
+CODEX_HOME=<home> <real codex> exec -s read-only -o <answer-file> fork <id> - < <prompt-file> > <log> 2>&1; echo $?
+grep '^session id:' <log>
+```
+
+The answer is in `<answer-file>`; the `session id` is the copy's. Drop `-s read-only` only when the
+user asked Codex to change files. Later rounds go through the companion as
+`task --thread <copy id>`, with the same environment as in the table, so they are recorded. A
+`task` runs with full access whatever the first turn had: for a review, say in the prompt that it
+must not edit. Tell the user the discussion is in a copy and will not appear in the conversation
+they have open.
+
 ## Separate local Codex profiles
 
 The companion resolves `codex` on `PATH` for setup probes and for app-server.
