@@ -71,11 +71,13 @@ test("the follow-up command runs as written: a running job gives 10 and no resul
   const { binDir, launched } = launch(["task", "--background", "--json", "investigate the failing test"]);
   const { next } = JSON.parse(launched.stdout);
 
-  const running = runNext(next, 1, buildEnv(binDir));
+  // A new shell or an ssh session does not carry the launch's data dir: the command brings it.
+  const { CODEX_COMPANION_DATA: _dropped, ...bare } = buildEnv(binDir);
+  const running = runNext(next, 1, bare);
   assert.match(running.stdout, /^wait exit: 10$/m);
   assert.equal(running.result, null);
 
-  const done = runNext(next, 15000, buildEnv(binDir));
+  const done = runNext(next, 15000, bare);
   assert.match(done.stdout, /^wait exit: 0$/m);
   assert.match(done.wait, /completed/);
   assert.ok(done.result.trim().length > 0);
@@ -101,7 +103,9 @@ test("the follow-up says a non-10 exit has ended, and carries the data dir only 
   assert.match(plain, /any other code means it ended \(0 done, 1 failed, 2 cancelled\)/);
   assert.match(plain, /the answer or the reason it failed/);
   assert.doesNotMatch(plain, /CODEX_COMPANION_DATA/);
-  assert.match(followUpHint("task-x", { CODEX_COMPANION_DATA: "/tmp/d" }), /Keep CODEX_COMPANION_DATA=\/tmp\/d set for both\./);
+  const custom = followUpHint("task-x", { CODEX_COMPANION_DATA: "/tmp/d" });
+  assert.match(custom, /`export CODEX_COMPANION_DATA="\/tmp\/d"; code=0;/);
+  assert.match(custom, /Keep CODEX_COMPANION_DATA=\/tmp\/d set for every later verb\./);
 });
 
 test("as written for a failed job: wait exits 1 and result gives the reason", () => {

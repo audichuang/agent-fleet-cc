@@ -44,7 +44,7 @@ When the checkout is on another host, run every verb there over ssh. The job rec
 - A non-login shell often lacks `node` and `codex`: launch through `bash -lc`.
 - Copy the prompt or focus file there first, and pass its absolute path and `--cwd` as they are on that host.
 - Take the command in the launch JSON's `next` and run it as one background command on your own machine:
-  `ssh -n <host> '<the command>'`. It has no single quotes, so it needs no escaping. Do not detach it on
+  `ssh -n -o ServerAliveInterval=30 <host> '<the command>'` (the keepalive makes a dead link exit). It has no single quotes, so it needs no escaping. Do not detach it on
   the remote side (`nohup`, `setsid`): your host would never hear that it ended.
 - `ssh` exiting `255`, or no `wait exit:` line, means the connection dropped, not that the job ended:
   run the same command again, and never relaunch the job for it.

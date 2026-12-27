@@ -811,13 +811,13 @@ export function followUpHint(jobId, env = process.env) {
   const resultFile = path.join(os.tmpdir(), `codex-result-${jobId}.md`);
   return (
     `Nothing announces the end of this job. In this same turn, run this as one background shell command: ` +
-    `\`code=0; ${companion} wait ${jobId} --timeout-ms 1800000 > "${waitFile}" || code=$?; ` +
+    `\`${dataDir ? `export CODEX_COMPANION_DATA="${dataDir}"; ` : ""}code=0; ${companion} wait ${jobId} --timeout-ms 1800000 > "${waitFile}" || code=$?; ` +
     `[ "$code" -eq 10 ] || ${companion} result ${jobId} > "${resultFile}" 2>&1; echo "wait exit: $code"\`. ` +
     `Exit 10 means it is still running (not a failure), so run it again; ` +
     `any other code means it ended (0 done, 1 failed, 2 cancelled): ` +
     `read the whole result file, which holds the answer or the reason it failed. ` +
     `Do not poll job files or pipe output into head or tail.` +
-    (dataDir ? ` Keep CODEX_COMPANION_DATA=${dataDir} set for both.` : "")
+    (dataDir ? ` Keep CODEX_COMPANION_DATA=${dataDir} set for every later verb.` : "")
   );
 }
 

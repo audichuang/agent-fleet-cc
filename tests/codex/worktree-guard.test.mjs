@@ -25,7 +25,7 @@ test("assertWorktreeAlignment enforces L2(b)", () => {
     const env = {};
     const run = () => assertWorktreeAlignment({ cwd: v.cwd, expected: v.expected, env, runGit: fakeGit(v.git) });
     if (v.pass) assert.doesNotThrow(run, v.name);
-    else assert.throws(run, /WorktreeMismatch|mismatch|not (a git|an ancestor of HEAD: it moved on)/i, v.name);
+    else assert.throws(run, /WorktreeMismatch|mismatch|not (a git|an ancestor of HEAD: it moved on[^]*git -C )/i, v.name);
   }
 });
 
