@@ -5,20 +5,20 @@ description: Runs Codex for a review, a check, a diagnosis, an implementation, o
 
 ## Calling Codex
 
-Run the companion yourself. (A Codex that was handed a task by the companion is the worker, not a caller: this skill is not for it.) A `/codex` call or a `/codex:*` name is the verb below, not a command to invoke. Do not call raw `codex` or `codex exec`, or start Codex in another tool: that loses the job record and the image files. The one exception is copying a conversation the user has open (`references/delivery-paths.md`).
+Run the companion yourself. (A Codex that was handed a task by the companion is the worker, not a caller: this skill is not for it.) A `/codex` call or a `/codex:*` name is the verb below, not a command to invoke. Do not call raw `codex` or `codex exec`, or, unless the user names that tool, start Codex in another one: that loses the job record and the image files. Raw `codex exec` is only for copying a conversation the user has open (`references/delivery-paths.md`).
 
 ```bash
 node "${CLAUDE_SKILL_DIR}/scripts/codex-companion.mjs" <verb> ...
 ```
 
 - `review` — built-in review of local git changes. It takes no focus text.
-- `adversarial-review` — same targets, stricter, with optional focus text after the options: `adversarial-review --background --base main "focus on the retry path"`. Focus longer than a line goes in a file, passed with `--focus-file`.
+- `adversarial-review` — same targets, stricter, with optional focus text after the options: `adversarial-review --background --base main "focus on the retry path"`. Focus that is longer than a line or contains backticks or `$(` goes in a file, passed with `--focus-file`: the shell would run it.
 - Both review uncommitted changes when the tree is dirty, otherwise the branch against the default branch. `--base <ref>` reviews commits only, so commit first or the uncommitted part is left out.
 - `task` — anything else: diagnosis, implementation, images. Put a prompt longer than a line in a file and pass its absolute path with `--prompt-file`: shells mangle multi-line arguments and run backticks inside double quotes. `task --resume-last` continues the checkout's last thread, a review included; use it for related follow-ups, and a fresh run for unrelated work.
 - A conversation of the user's own (a `codex://threads/<id>` link, a session id): do not pass that id to `--thread`; follow `references/delivery-paths.md`, which continues a copy.
 - `status`, `result`, `cancel`, `wait`, `logs`, `setup` — follow a job, or check auth.
 
-Every verb works on the git checkout of the shell's working directory, whatever the prompt says. For another checkout (a worktree, above all) pass `--cwd <path>`, and check the launch JSON's `workspaceRoot` before you wait: a review launched from the wrong checkout reviews the wrong branch. A continued thread can keep the folder it was started in, whatever `--cwd` says, and its launch JSON has no `workspaceRoot`: continue it from the checkout that started it. To have a launch refuse a mismatch, pass all three of `--expected-worktree <path> --expected-branch <name> --expected-base <commit>`, where the branch is its own name, not `HEAD`, and the commit is `$(git -C <path> merge-base HEAD origin/main)`: a plain `origin/main` is refused once it moves on.
+Every verb works on the git checkout of the shell's working directory, whatever the prompt says. For another checkout (a worktree, above all) pass `--cwd <path>`, and check the launch JSON's `workspaceRoot` before you wait: a review launched from the wrong checkout reviews the wrong branch. A continued thread can keep the folder it was started in, whatever `--cwd` says, and its launch JSON has no `workspaceRoot`: continue it from the checkout that started it. To have a launch refuse a mismatch, pass all three of `--expected-worktree <path> --expected-branch <name> --expected-base <commit>`, where the branch is its own name, not `HEAD`, and the commit is `$(git -C <path> merge-base HEAD origin/main)`: a plain `origin/main` is refused once it moves on. They check the `--cwd` checkout, not a continued thread's folder. When the checkout is on another machine, run every verb there (`references/background-jobs.md`).
 
 `${CLAUDE_SKILL_DIR}` is the directory holding this file; where your harness does not fill it in, use that absolute path. `<verb> --help` prints usage and launches nothing. If it prints nothing and exits 0, the script never ran: rerun it once through the real path (`node "$(realpath <skill-dir>)/scripts/codex-companion.mjs" …`), and if that is silent too, report a skill bug. Codex runs with full access and no approvals, so a run that reports a sandbox or approval block is a bug too: report it. A mistyped option stops the launch with `has no option`; fix the spelling, never drop the option. Leave `--backend` unset.
 
@@ -44,9 +44,9 @@ From a script tool (a REPL) it is still one shell command, started with the tool
 
 If nothing will tell you the command exited (you are a subagent or workflow step, whose background commands die when your turn ends; your host has no exit notice; or `CLAUDE_CODE_ENTRYPOINT` starts with `sdk`), run it in the foreground instead, with `--timeout-ms` just under that call's own timeout (`540000` under a 600000 ms Bash timeout), and again until it prints something other than `wait exit: 10`; do not end your turn while the job runs. The command is bash (under another shell, `bash -c '…'`). Use the launch's `CODEX_COMPANION_DATA` on every later verb. There is no `--timeout`, only `--timeout-ms`.
 
-- `wait exit: 0`: done, read the result file.
+- `wait exit: 0`: done, read the result file. An answer that is only `BLOCKED` did nothing: `references/background-jobs.md`.
 - `wait exit: 10`: the 30-minute check-in, not a failure, and there is no result yet. Read the wait report file, give the user one line from it (`Last activity`, `Progress`), and run the command again. Keep its `1800000` in the background: that check-in is the user's only news during a long run.
-- Any other code, a job the companion no longer finds, a stall, or a checkout on another machine: `references/background-jobs.md`.
+- Any other code, a job the companion no longer finds, or a stall: `references/background-jobs.md`.
 
 While a review runs, leave the checkout it reads alone: no edits, commits, rebases or branch switches. It reads the live files, so a change midway means it reviewed something else. To keep working, use another worktree.
 
@@ -54,7 +54,7 @@ Read the companion stdout in full: redirect it to a file and read the whole file
 
 ## Result handling
 
-The stdout is the answer. Relay it in the user's language, completely and faithfully: the verdict and every finding with its file:line, severity and uncertainty marks, in the order Codex used, none dropped, merged or softened. When other reviewers' results are shown alongside, give Codex's findings in full first and any comparison table after them.
+The stdout is the answer. Relay it in the user's language, completely and faithfully: the verdict and every finding with its file:line, severity and uncertainty marks, in the order Codex used, none dropped, merged or softened. Keep code, commands, identifiers and error text as printed. When other reviewers' results are shown alongside, give Codex's findings in full first and any comparison table after them.
 
 - Do not turn a failed or incomplete Codex run into a Claude-side implementation attempt, and do not let another reviewer (you, a subagent, another model) stand in for a failed Codex review the user asked for as a gate. Report the failure with the most actionable stderr lines, and stop. Some causes a relaunch can fix (a content-policy flag, a model at capacity, a dropped connection): `background-jobs.md` says which and how.
 - If Codex was never successfully invoked, do not generate a substitute answer at all.

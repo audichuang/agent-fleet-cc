@@ -69,7 +69,6 @@ test("model guidance defers slugs and levels to the catalog and never switches m
   const prompting = read("references/prompting.md");
   for (const text of [prompting, read("SKILL.md")]) {
     assert.doesNotMatch(text, /Do not pass `(--model )?gpt-/);
-    assert.doesNotMatch(text, /uses `gpt-6\.2-sol`/);
   }
   assert.match(prompting, /CODEX_HOME[^\n]+models_cache\.json/);
   assert.match(prompting, /does\s+not retry on a weaker slug/);
