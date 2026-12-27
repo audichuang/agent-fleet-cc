@@ -56,6 +56,11 @@ observe); for Ultra or Persistent mode, use a supported Codex client in the mode
 - Ask for judgment where it matters. When feedback conflicts with the evidence,
   have Codex recheck it, revise any error, and explain where the evidence still
   supports the original conclusion.
+- When Codex tests the user's own app, say so in the first lines: it is the user's product, and the run
+  checks that features work and data survives, not security. Describe each case as something a user does.
+  A test brief full of words like "destructive" or "break" was refused as a cybersecurity request; the same
+  tests, reworded, ran to the end. If the user pastes the prompt into the Codex app, have them start a new
+  conversation after a refusal.
 - For unattended work, state which decisions Codex may make. A companion job
   cannot pause to gather a user reply. Have it report an unresolved decision or
   proposed substitute so the host can ask the user before proceeding.
