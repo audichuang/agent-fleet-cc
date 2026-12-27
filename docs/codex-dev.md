@@ -157,12 +157,13 @@ turn / review;job 持久化才用 shared core 的 **state-store / events / job /
   原樣交給 `handleAttach`,所以 `logs` 的 flag 也要讓 attach 認得。
 - **`context: fork` 別碰**(issue #234)。forked general-purpose subagent **沒有 `Agent` tool**,
   routing 會退回 `Skill(codex:rescue)` 並遞迴。command 檔已刪;不要把 `context: fork` 加回 skill。
-  `tests/codex/commands.test.mjs` 釘住 skill 是唯一介面。名字很像但機制不同的另兩個
-  (`/subtask`、`/fork`)見 `skills/codex/references/delivery-paths.md`。
+  `tests/codex/commands.test.mjs` 釘住 skill 是唯一介面。名字很像但機制不同:`context: fork` 不帶對話歷史,
+  `/subtask` 與 `Agent(subagent_type: "fork")` 會帶,`/fork` 會帶但結果不回到原對話(Claude Code 2.1.223 查證)。
 
 ## 細節指向
-- 交付路徑選型(直接 `task` · `--resume-last` · conversation fork)含 fork 命名
-  陷阱:`skills/codex/references/delivery-paths.md`。
+- 接續使用者自己的對話、分開的 Codex profile:`skills/codex/references/delivery-paths.md`。
+- **別把通用的提示範本加回 references。** 2026-12-13～27 兩台 Mac 的紀錄裡,recipes 只有 4 個 session 開過、
+  antipatterns 1 個、prompt-blocks 0 個,內容又是模型本來就會的,所以刪掉;只留有失敗紀錄的句子。
 - protocol / health sync 稽核 + 何時重跑:`docs/codex-protocol-sync-audit.md`(root 已指)。例行檢查(新版 codex-cli、upstream 有新 commit)走 `.claude/skills/codex-upstream-sync/`:腳本做 diff,agent 分類並寫 Audit log 列。
 - 寫 GPT-6.x prompt:`skills/codex/references/prompting.md`;worktree 驗證合約見
   `lib/worktree-guard.mjs`。

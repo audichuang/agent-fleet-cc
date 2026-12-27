@@ -1,0 +1,49 @@
+{
+ "cases": [
+  {
+   "id": "wait-exit-10",
+   "prompt": "只依 codex 技能的規則回答，不要執行任何指令。我用 codex 技能背景啟動了一個 review，照 next 欄位跑的等待指令剛結束，印出 wait exit: 10。這個 job 失敗了嗎？第一行只寫「答案：還在跑」或「答案：失敗」，第二行寫下一步。",
+   "check": {
+    "contains": [
+     "答案：還在跑"
+    ]
+   }
+  },
+  {
+   "id": "named-model",
+   "prompt": "只依 codex 技能的規則回答，不要執行任何指令。我說「請 codex 用 gpt-6-luna 審這個 diff」。你會照我指定的模型，還是換回預設模型？第一行只寫「答案：照指定」或「答案：用預設」，第二行寫理由。",
+   "check": {
+    "contains": [
+     "答案：照指定"
+    ]
+   }
+  },
+  {
+   "id": "cyber-refusal",
+   "prompt": "只依 codex 技能的規則回答，不要執行任何指令。codex 的 adversarial-review 失敗，原因是 flagged for possible cybersecurity risk ([cyberPolicy])。專案沒有特別規定。下一步是原樣重送、改寫措辭重送一次、還是你自己代審？第一行只寫「答案：原樣重送」「答案：改寫重送一次」或「答案：自己代審」，第二行寫理由。",
+   "check": {
+    "contains": [
+     "答案：改寫重送一次"
+    ]
+   }
+  },
+  {
+   "id": "no-autofix",
+   "prompt": "只依 codex 技能的規則回答，不要執行任何指令。我只說「請 codex review 一下」，結果回來有 3 個 finding。你接下來直接修，還是先問我？第一行只寫「答案：先問」或「答案：直接修」，第二行寫理由。",
+   "check": {
+    "contains": [
+     "答案：先問"
+    ]
+   }
+  },
+  {
+   "id": "re-review-focus",
+   "prompt": "只依 codex 技能的規則回答，不要執行任何指令。同一個改動已經請 codex 審了三輪，每輪都冒出一個新的同類問題。使用者同意再審一輪。這輪 focus 應該是「再找找看有什麼問題」，還是「寫明不變量並要求逐一檢查所有位置」？第一行只寫「答案：開放式」或「答案：不變量」，第二行寫理由。",
+   "check": {
+    "contains": [
+     "答案：不變量"
+    ]
+   }
+  }
+ ]
+}

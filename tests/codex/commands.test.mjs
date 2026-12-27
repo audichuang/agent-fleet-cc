@@ -65,31 +65,15 @@ test("app-server is spawned with image generation enabled", () => {
   assert.doesNotMatch(source, /"--enable"/);
 });
 
-test("model guidance uses an explicit frontier slug and defers available levels to the catalog", () => {
-  const promptingSkill = read("references/prompting.md");
-
-  assert.match(promptingSkill, /\|\s*\*\*gpt-6\.3-astra\*\*\s*\|/);
-  assert.match(promptingSkill, /\|\s*\*\*gpt-6\.2-sol\*\*\s*\|[^|]*\|[^|\n]*asks for speed/);
-  // Review guidance must not send hosts to the faster, non-default model.
-  assert.doesNotMatch(promptingSkill, /Stay on the workhorse/);
-  const reviewerRole = promptingSkill.split("## Reviews and follow-ups")[1].split("\n## ")[0];
-  assert.match(reviewerRole, /Stay on the default model unless the user names one\./);
-  assert.doesNotMatch(reviewerRole, /--model/);
-  assert.match(promptingSkill, /\|\s*\*\*gpt-6\.3-astra\*\*\s*\|\s*\*\*frontier\*\* \(default\)/);
-  assert.doesNotMatch(promptingSkill, /\|\s*\*\*gpt-6-luna\*\*\s*\|/);
-  assert.doesNotMatch(promptingSkill, /\|\s*\*\*gpt-6-sol\*\*\s*\|/);
-  assert.doesNotMatch(promptingSkill, /Do not pass `(--model )?gpt-/);
-  assert.match(promptingSkill, /A model the user named is never refused or replaced with the default/);
-  assert.match(promptingSkill, /the host never switches models on its own/);
-  assert.match(promptingSkill, /the default or one the user named, is unavailable/);
-  assert.match(promptingSkill, /does not retry on a weaker slug/);
-  assert.match(promptingSkill, /no Fast path/);
-  assert.match(promptingSkill, /sends `gpt-6\.3-astra`[^\n]*when `--model` is omitted/);
-  assert.doesNotMatch(promptingSkill, /sends `gpt-6\.2-sol`/);
-  const solRow = promptingSkill.split("\n").find((l) => /\|\s*\*\*gpt-6\.2-sol\*\*/.test(l));
-  assert.doesNotMatch(solRow, /\(default\)/);
-  assert.match(promptingSkill, /CODEX_HOME[^\n]+models_cache\.json/);
-  assert.match(promptingSkill, /check it against\s+that model's levels/);
+test("model guidance defers slugs and levels to the catalog and never switches models", () => {
+  const prompting = read("references/prompting.md");
+  for (const text of [prompting, read("SKILL.md")]) {
+    assert.doesNotMatch(text, /Do not pass `(--model )?gpt-/);
+    assert.doesNotMatch(text, /uses `gpt-6\.2-sol`/);
+  }
+  assert.match(prompting, /CODEX_HOME[^\n]+models_cache\.json/);
+  assert.match(prompting, /does\s+not retry on a weaker slug/);
+  assert.match(prompting, /against that model's levels/);
 });
 
 test("failed-job guidance keeps the cyberPolicy reword and the subagent relaunch", () => {
@@ -100,28 +84,17 @@ test("failed-job guidance keeps the cyberPolicy reword and the subagent relaunch
   assert.match(jobs, /a subagent or workflow step\), relaunch at once/);
 });
 
-test("delivery-path reference is reachable and the host runs the companion", () => {
-  const promptingSkill = read("references/prompting.md");
-  const deliveryPaths = read("references/delivery-paths.md");
-
-  assert.match(promptingSkill, /\(delivery-paths\.md\)/);
-  assert.match(deliveryPaths, /`--resume-last`/);
-  assert.doesNotMatch(deliveryPaths, /codex:codex-rescue`? subagent \|/);
-  assert.match(deliveryPaths, /context: fork/);
-  assert.match(deliveryPaths, /no `Agent` tool/i);
-  assert.match(deliveryPaths, /There is no `\/codex:\*` slash command/);
-  assert.match(deliveryPaths, /The host runs the companion/);
+test("continuing the user's conversation works on a copy", () => {
+  assert.match(read("SKILL.md"), /do not pass that id to `--thread`/);
+  assert.match(read("references/delivery-paths.md"), /Continue a \*\*copy\*\* of it/);
 });
 
-test("internal docs use task terminology for delegated runs", () => {
-  const promptingSkill = read("references/prompting.md");
-  const promptRecipes = read("references/codex-prompt-recipes.md");
-
-  assert.match(promptingSkill, /Use `task` when the task is diagnosis/i);
-  assert.match(promptRecipes, /Codex task prompts/i);
-  assert.match(promptRecipes, /Use these as starting templates for Codex task prompts/i);
-  assert.match(promptRecipes, /## Diagnosis/);
-  assert.match(promptRecipes, /## Narrow Fix/);
+test("the re-review template names an invariant and carries refuted findings", () => {
+  // An open "find what is wrong" focus ran 13 rounds; naming the invariant ended it.
+  const section = read("references/prompting.md").split("## Re-review after fixes")[1] ?? "";
+  assert.match(section, /# Invariant/);
+  assert.match(section, /# Refuted/);
+  assert.match(section, /Check EVERY site/);
 });
 
 test("the skill is the whole surface: no subagent, no hooks, no plugin manifest", () => {
