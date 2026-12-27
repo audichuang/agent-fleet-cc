@@ -78,6 +78,9 @@ macOS and Linux.
 run (SKILL.md). Whatever the cause, a failed task may already have made changes. Before a relaunch, inspect the
 checkout, tell the user what changed, and ask Codex only for what is left. A review has nothing to repeat.
 
+**A job that operated an app or a web page is never relaunched from this table,** whatever the reason: it may already
+have submitted something, or still be acting. Follow `computer-use.md`, Failures, instead.
+
 | The reason says | What it means | Then |
 | --- | --- | --- |
 | `flagged for possible cybersecurity risk` (`[cyberPolicy]`) | A content filter stopped the run, at the start or many minutes in, sometimes on plain correctness reviews. There is no verdict, and rerunning it unchanged was refused again every time it was tried. | First read what it left: `Last message before the failure` in `result`, the log, and any files Codex wrote have held real bugs. Relay them as unconfirmed leads from an unfinished review, never as a pass. Reword once as a code-correctness task, describing what the code must do rather than how it could be attacked or bypassed, and relaunch; tell the user about the refusal even when that works. Refused again, or a built-in `review` (it has no wording to change): report, and stop. When the user or the project already says what to do after a refusal, do that instead. |

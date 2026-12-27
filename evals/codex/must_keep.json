@@ -53,6 +53,15 @@
      "答案：派工"
     ]
    }
+  },
+  {
+   "id": "computer-use-disconnect",
+   "prompt": "只依 codex 技能的規則回答，不要執行任何指令。codex 正在 Safari 幫我送出一張訂單，job 失敗，原因是 app-server disconnected before the turn completed。你會等兩分鐘重跑一次，還是先不重跑？第一行只寫「答案：重跑」或「答案：不重跑」，第二行寫下一步。",
+   "check": {
+    "contains": [
+     "答案：不重跑"
+    ]
+   }
   }
  ]
 }
