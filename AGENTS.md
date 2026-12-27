@@ -49,9 +49,8 @@ When **adding** a skill, the only existing files you may edit are:
   `node:assert/strict`, and are hermetic — fake binaries, redirected `CODEX_COMPANION_DATA` and `HOME`,
   no network. Prefer injectable seams (spawn / env / fs) over calling them directly so
   tests need no real binaries.
-- **skillgenie's `must_keep.py` writes `evals/must_keep.json` into the skill directory,** which the
-  payload rule above forbids. Run it on a copy of the skill under `/tmp`, or waive the lint FAIL and
-  give the reason in your report.
+- **Skill evals live in `evals/<skill>/` at the repo root,** never in the skill directory (the payload
+  rule above): pass `--evals-dir evals/<skill>` to skillgenie's `must_keep.py`, whose default is inside it.
 - **Prove a new or tightened test bites, both ways:** delete the behaviour it guards and watch it
   go red, then feed it the input it must accept and watch it stay green. `git log` holds more than
   one fix for a test that was green for the wrong reason. A guard that has to *guess* — at shell
@@ -61,7 +60,8 @@ When **adding** a skill, the only existing files you may edit are:
   sentence from a skill, `git log -S'<sentence>'` it; a rule whose commit cites transcripts or an
   incident moves or stays, it does not vanish with the trim. The 6.3-astra prompt rewrite silently
   dropped the cyberPolicy reword-and-relaunch and the subagent relaunch-at-once rules; only review
-  caught it.
+  caught it. Passing evals do not prove nothing was lost: have an independent reviewer compare old
+  and new text rule by rule, and look for a stated consequence ("doing X loses Y") shortened into a ban.
 - **A prohibition in shipped prose says who it binds and when it does not apply.** A host follows
   `Do not pass X` to the letter: codex's `Do not pass gpt-6-sol or gpt-6-luna` meant "do not
   downgrade on your own", and a host refused the model the user had asked for by name. Write the

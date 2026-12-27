@@ -66,6 +66,10 @@ turn / review;job 持久化才用 shared core 的 **state-store / events / job /
   早於這兩個日期的事件是規則的成因,不是規則無效的證據。2026-10-25 那輪分析回報的缺口有兩項 10/22 已修,
   另一項說 SKILL.md 沒寫三輪上限,其實寫了。次數要當下限看:工具輸出被截斷、skill eval session 要排除。排除 eval session 要看每筆事件的 `cwd`(含 `-workspace`、`skillgenie-eval`),不能只看 jsonl 的路徑:
   2026-11-02 那輪用路徑過濾,漏進一個 cwd 在 eval 工作區的 session。
+- **找 cyberPolicy 的觸發詞,只比對 `job.json` 的 `request`,別搜整份檔。** `errorMessage` 自己就含「Daybreak」
+  「cybersecurity」,整份搜會得到假訊號(2026-12-27:「break」看似 36/122 對 0/424,只看提示就沒了)。當天 ubuntu 770 份提示、
+  38 份被擋:提到比對兩個執行檔的 34/399,沒提到的 4/371;其中再寫 minimise、illegal、crash 的更高,但樣本小、同一題的重試
+  重複計入,只算關聯。「adversarial」看不出影響(19/521 對 19/249)。
 - **唯讀稽核直接讀 `jobs/<id>/job.json`。** `status` 和 `wait` 可能補寫目前資料目錄裡已逾期或程序已退出的工作，
   包含以完整 ID 從其他 worktree 查到的工作。要核對已被認領的終態時，同讀 `terminal.lock`。
 - **離線測試要明確隔離 Codex 和 Git。** 會啟動 companion 的測試用 `installFakeCodex` 和 `buildEnv` 把假程式放在
