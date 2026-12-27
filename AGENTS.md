@@ -1,7 +1,7 @@
 # agent-fleet-cc — agent working rules
 
 An agent-skills repo. Each directory under `skills/` (`skills/codex/`, `skills/imagine/`) is the exact install
-payload — users install it with aghub or `npx skills`, and every agent that reads skills gets the
+payload — users install it with agentbutler or `npx skills`, and every agent that reads skills gets the
 same copy. `tests/repo-structure.test.mjs` pins which directories ship, so don't keep a roster
 here. Developer notes per skill live in `docs/<skill>-dev.md` (read the one for the skill you
 touch), and tests mirror each skill under `tests/<name>/`.
@@ -111,12 +111,12 @@ When **adding** a skill, the only existing files you may edit are:
   - **Real-engine (non-hermetic) runs** that spend another engine's quota or hit the network.
 
 ## Gotchas
-- **Installed skills are symlinks.** aghub links `~/.claude/skills/<name>` (and other agents'
+- **Installed skills are symlinks.** agentbutler links `~/.claude/skills/<name>` (and other agents'
   skill dirs) to its own copy, so a script's `process.argv[1]` is rarely its real path. An entry
   guard must compare real paths (`skills/codex/scripts/lib/entry.mjs`); a plain compare exits 0 with no
   output. Each skill has an `entry-symlink` test for this.
 - **Editing the repo does not change the skill an agent runs** until it is re-synced to the
-  installed copy (aghub's own skill says how). A green `npm test` proves nothing about the live
+  installed copy (the `agentbutler` skill says how). A green `npm test` proves nothing about the live
   skill; the skill list in a running session shows the installed description.
 - `tests/codex/runtime.test.mjs` is occasionally flaky
   (event-ordering races) — re-run once to confirm; an intermittent failure there, locally or

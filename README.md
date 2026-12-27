@@ -9,11 +9,11 @@ Two skills, each a self-contained directory (`SKILL.md` plus the scripts it runs
 
 ## Install
 
-From this repo, with the `skills` CLI or aghub:
+From this repo, with the `skills` CLI or [agentbutler](https://github.com/audichuang/agentbutler):
 
 ```bash
 npx skills add audichuang/agent-fleet-cc
-aghub-cli -g -a all source sync https://github.com/audichuang/agent-fleet-cc --skill codex,imagine --install-missing --yes
+agentbutler -g -a all source sync https://github.com/audichuang/agent-fleet-cc --skill codex,imagine --install-missing --yes
 ```
 
 Install only the ones you use. Requirements: Node ≥ 22; for codex, the `codex` CLI logged in; for imagine, a grok login or `XAI_API_KEY`.

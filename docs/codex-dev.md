@@ -13,7 +13,7 @@ turn / review;job 持久化才用 shared core 的 **state-store / events / job /
 ## 結構角色(判斷,不是清單)
 - **discovery**:host 要 Codex 檢查時讀 `skills/codex/SKILL.md`,自己跑 `scripts/codex-companion.mjs`。
   **skill 就是整個介面**:3.0.0 起不再是 plugin(沒有 `plugin.json`、marketplace、hooks、subagent),
-  使用者用 aghub / `npx skills` 裝 `skills/codex/` 這個目錄。自動發現只靠 skill 的 description;`/codex` 也能手動叫。
+  使用者用 agentbutler / `npx skills` 裝 `skills/codex/` 這個目錄。自動發現只靠 skill 的 description;`/codex` 也能手動叫。
 - `scripts/codex-companion.mjs` — CLI 入口;經 `lib/codex.mjs` 的 `runAppServerTurn` /
   `runAppServerReview` 驅動 Codex app-server(**不是** runWorker)。
 - `scripts/app-server-broker.mjs` — 持久**共用** broker(streaming turn/review/compact、idle-shutdown
@@ -29,7 +29,7 @@ turn / review;job 持久化才用 shared core 的 **state-store / events / job /
   路徑,重裝、清 `$TMPDIR` 都不會丟 job。2.x plugin 寫在 `~/.claude/plugins/data/codex-*` 的 job
   仍由 `collectCandidateStateRoots` 掃到,`status` / `wait` / `result <id>` 用完整 id 找得到。
   測試的 `helpers.mjs` 把它指到暫存目錄,並且是 `CODEX_*` 清理的唯一例外。
-- **入口判斷比真實路徑**(`lib/entry.mjs`):aghub 用 symlink 裝 skill,node 的 `argv[1]` 留著 symlink、
+- **入口判斷比真實路徑**(`lib/entry.mjs`):agentbutler 用 symlink 裝 skill,node 的 `argv[1]` 留著 symlink、
   `import.meta.url` 卻是真實路徑,直接比字串會不跑 `main()`、exit 0 無輸出。`tests/codex/entry-symlink.test.mjs`。
 - **2.0.0 起沒有 SessionEnd 清理**:session 結束時不再主動終止本 session 的前景 job、也不再拆 broker。
   收尾靠既有的層:broker idle 5s 自關、dead-pid reconcile、watchdog、job 硬上限。
