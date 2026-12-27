@@ -724,7 +724,8 @@ function applyTurnNotification(state, message) {
       if (errObject) {
         state.error = errObject;
       }
-      emitProgress(state.onProgress, `Codex error: ${errMessage}`, "failed");
+      // A retried error ("Reconnecting... 1/5") keeps the current phase: the job is still running.
+      emitProgress(state.onProgress, `Codex error: ${errMessage}`, isTerminalTurnError(errParams) ? "failed" : null);
       // A non-retryable error (e.g. permanent auth failure) may never be followed
       // by turn/completed, leaving the turn hung. Complete it as failed so the
       // companion reaches a terminal state instead of waiting out the hard cap.

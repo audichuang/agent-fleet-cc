@@ -56,8 +56,10 @@ observe); for Ultra or Persistent mode, use a supported Codex client in the mode
 - Ask for judgment where it matters. When feedback conflicts with the evidence,
   have Codex recheck it, revise any error, and explain where the evidence still
   supports the original conclusion.
-- When Codex tests the user's own app, say so in the first lines: it is the user's product, and the run
-  checks that features work and data survives, not security. Describe each case as something a user does.
+- When Codex tests or reviews the user's own software, say so in the first lines: it is the user's product, and
+  the run checks that it works and data survives, not security. Describe each test case as something a user does,
+  and each review question as an input and the result it should give. Long searches for failing inputs have also
+  been stopped midway: have Codex write each confirmed finding to a file as it goes, so a stopped run keeps them.
   A test brief full of words like "destructive" or "break" was refused as a cybersecurity request; the same
   tests, reworded, ran to the end. If the user pastes the prompt into the Codex app, have them start a new
   conversation after a refusal.

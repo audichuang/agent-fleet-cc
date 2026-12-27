@@ -2,6 +2,7 @@
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { StringDecoder } from "node:string_decoder";
@@ -804,10 +805,17 @@ function buildTaskRunMetadata({ prompt, resumeLast = false }) {
 // same data dir, which is why a launch with CODEX_COMPANION_DATA says to keep it.
 export function followUpHint(jobId, env = process.env) {
   const dataDir = env.CODEX_COMPANION_DATA?.trim();
+  // Literal paths, no ${...}: hosts paste this into ssh quotes and script template strings.
+  const companion = `"${process.execPath}" "${fileURLToPath(import.meta.url)}"`;
+  const waitFile = path.join(os.tmpdir(), `codex-wait-${jobId}.out`);
+  const resultFile = path.join(os.tmpdir(), `codex-result-${jobId}.md`);
   return (
-    `Wait with \`wait ${jobId} --timeout-ms 100000\`: exit 10 means it is still running (not a failure), so run it again; ` +
-    `any other code means it ended (0 done, 1 failed, 2 cancelled). ` +
-    `Then run \`result ${jobId} > <file>\` and read the whole file: it holds the answer or the reason it failed. ` +
+    `Nothing announces the end of this job. In this same turn, run this as one background shell command: ` +
+    `\`code=0; ${companion} wait ${jobId} --timeout-ms 1800000 > "${waitFile}" || code=$?; ` +
+    `[ "$code" -eq 10 ] || ${companion} result ${jobId} > "${resultFile}" 2>&1; echo "wait exit: $code"\`. ` +
+    `Exit 10 means it is still running (not a failure), so run it again; ` +
+    `any other code means it ended (0 done, 1 failed, 2 cancelled): ` +
+    `read the whole result file, which holds the answer or the reason it failed. ` +
     `Do not poll job files or pipe output into head or tail.` +
     (dataDir ? ` Keep CODEX_COMPANION_DATA=${dataDir} set for both.` : "")
   );

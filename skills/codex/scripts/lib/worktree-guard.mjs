@@ -93,7 +93,7 @@ export function assertWorktreeAlignment({ cwd, expected, env = process.env, runG
 
   const anc = runGit(cwd, ["merge-base", "--is-ancestor", expected.worktreeBase, "HEAD"], gitEnv);
   if (anc.status !== 0) {
-    throw new WorktreeMismatchError(`baseline ${expected.worktreeBase} is not an ancestor of HEAD (reset/rebase?).`, { base: expected.worktreeBase });
+    throw new WorktreeMismatchError(`baseline ${expected.worktreeBase} is not an ancestor of HEAD: it moved on, or this branch was reset or rebased. If it only moved on, pass the commit this branch started from (git merge-base HEAD ${expected.worktreeBase}).`, { base: expected.worktreeBase });
   }
 
   // expected mode: never let a stale/foreign broker endpoint override the cwd-derived

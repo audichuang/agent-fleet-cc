@@ -189,6 +189,19 @@ test("teardownBrokerSession kills the broker tree and removes its artifacts", ()
   assert.equal(fs.existsSync(sessionDir), false);
 });
 
+test("teardownBrokerSession survives another launch deleting the same files first", (t) => {
+  const sessionDir = makeTempDir("cxc-teardown-race-");
+  // Two launches in one checkout: the file passes the exists check, then the other one removes it.
+  t.mock.method(fs, "existsSync", () => true);
+  assert.doesNotThrow(() =>
+    teardownBrokerSession({
+      pidFile: path.join(sessionDir, "broker.pid"),
+      logFile: path.join(sessionDir, "broker.log"),
+      sessionDir
+    })
+  );
+});
+
 test("teardownBrokerSession tolerates a missing pid without throwing", () => {
   const sessionDir = makeTempDir("cxc-teardown-nopid-");
   const logFile = path.join(sessionDir, "broker.log");

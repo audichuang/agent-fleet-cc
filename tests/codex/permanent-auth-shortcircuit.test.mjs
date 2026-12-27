@@ -123,17 +123,21 @@ test("a terminal error on a SUBAGENT thread does not fail the root turn", async 
 
 test("captureTurn does NOT short-circuit on a transient error (willRetry) — the real turn/completed wins", async () => {
   const client = makeFakeClient();
+  const updates = [];
   const promise = captureTurn(
     client,
     "thread1",
     async () => ({ turn: { id: "turn1", status: "inProgress" } }),
-    {}
+    { onProgress: (update) => updates.push(update) }
   );
   await tick();
   client.notificationHandler({
     method: "error",
     params: { threadId: "thread1", turnId: "turn1", willRetry: true, error: { message: "429 Too Many Requests" } }
   });
+  // `status` showed "running, Phase: failed" on a reconnect, and hosts went to diagnose a healthy job.
+  assert.match(JSON.stringify(updates), /429 Too Many Requests/);
+  assert.equal(updates.some((update) => update?.phase === "failed"), false);
   // The turn keeps going and later completes normally.
   client.notificationHandler({
     method: "turn/completed",
