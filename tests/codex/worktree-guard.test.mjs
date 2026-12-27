@@ -25,7 +25,7 @@ test("assertWorktreeAlignment enforces L2(b)", () => {
     const env = {};
     const run = () => assertWorktreeAlignment({ cwd: v.cwd, expected: v.expected, env, runGit: fakeGit(v.git) });
     if (v.pass) assert.doesNotThrow(run, v.name);
-    else assert.throws(run, /WorktreeMismatch|mismatch|not (a git|an ancestor of HEAD: it moved on[^]*git -C )/i, v.name);
+    else assert.throws(run, /WorktreeMismatch|mismatch|not (a git|an ancestor)/i, v.name);
   }
 });
 
@@ -82,4 +82,12 @@ test("expected mode drops foreign broker endpoint", () => {
   const ok = ALIGN_VECTORS.find((v) => v.pass);
   assertWorktreeAlignment({ cwd: ok.cwd, expected: ok.expected, env, runGit: fakeGit(ok.git) });
   assert.equal(env[BROKER_ENDPOINT_ENV], undefined);
+});
+
+test("a base HEAD does not contain: the message gives the merge-base command for the checked worktree", () => {
+  const { cwd, expected, git } = ALIGN_VECTORS.find((v) => v.name.startsWith("baseline lost"));
+  assert.throws(
+    () => assertWorktreeAlignment({ cwd, expected, env: {}, runGit: fakeGit(git) }),
+    (error) => error.message.includes(`git -C "${cwd}" merge-base HEAD ${expected.worktreeBase}`)
+  );
 });
