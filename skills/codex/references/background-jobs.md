@@ -81,6 +81,11 @@ Any other reason (auth, a usage limit, a turn error that names your prompt or re
 printed and stop. A `setup` that says to log in is the answer only after a rerun of `setup`
 agrees.
 
+A completed job (`wait exit: 0`) can still have done nothing: the answer says `BLOCKED` because
+Codex could not start its own shell (`code-mode host timed out`, not even `pwd` ran). Do not
+relaunch the full prompt; it was blocked the same way again. Run one foreground task that only runs
+`pwd`: if it works, relaunch once; if not, report it and stop.
+
 ## When `wait` or `status` cannot find the job
 
 `No job found for "<id>"` for a job you launched does not prove the record is gone, nor that the
