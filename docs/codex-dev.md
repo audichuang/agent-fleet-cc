@@ -86,6 +86,12 @@ turn / review;job 持久化才用 shared core 的 **state-store / events / job /
   `--prompt=a=b` 的後半,單一原始字串裡提到 `--prompt` 的 prompt 被當成第二個來源。打 `--prompt` 現在報錯並指向 `--prompt-file`。
 - **app-server 用 `-c features.image_generation=true` 開圖像生成,別改回 `--enable`。** `--enable` 會驗證 key,
   CLI 不認得就 exit 1(`Unknown feature flag`),上游哪天退役這個 key,每次 spawn 都會死;`-c` 只送 `configWarning`。
+- **computer use 走一般 CLI `task`,不是 desktop backend**(2026-12-27 起重新提供;11-28 曾因 CLI 開不了 app、截錯視窗
+  而整段撤掉)。codex-cli 0.180.0、macOS 27.3,經 companion 實測四個 app 都成功:TextEdit 存檔、Safari 與 Chrome 送表單
+  (用檔案內容與伺服器收到的 `isTrusted` 點擊核對)、西洋棋走一步;沒有遇到 `mcpServer/elicitation/request`,companion
+  對它仍一律 decline,哪天新 app 的授權走這條,stderr 會有 `auto-declined`。Linux、Windows 沒測。
+  `cua_repl` 不見時先看 `CODEX_HOME`:`core-plugins/src/marketplace_policy.rs` 只認
+  `<CODEX_HOME>/.tmp/bundled-marketplaces/openai-bundled`,別處的同名來源靜默略過。
 - **桌面版只接得手「已有 turn」的 thread。** 只做 `thread/start` 的 thread 進了 state DB,但 app 不肯載入
   (2026-10-03 實測)。所以新的 desktop task 先在**一次性**(`disableBroker`)app-server 跑一輪 bootstrap;
   走共用 broker 的話 broker 的 app-server 會一直握著 thread 的單一寫入鎖,app 開不了它。

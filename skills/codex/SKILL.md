@@ -1,6 +1,6 @@
 ---
 name: codex
-description: Runs Codex for a review, a check, a diagnosis, an implementation, or an image, and is consulted before any Codex payload is shown. Use it whenever the user asks Codex to do something, in any language ("ask codex", "請 codex", "讓 Codex 跑"), instead of opening Codex in a terminal, tmux or a worktree manager (unless the user names that tool), even when earlier rounds ran that way. The host runs the companion script. Findings are never auto-fixed unless the user asked for a fix loop, a failed or never-invoked run is reported rather than replaced, and generated image files are shown. Default model is gpt-6.3-astra.
+description: Runs Codex for a review, a check, a diagnosis, an implementation, or an image, or to operate a real GUI app or web page with computer use (click through, test or screenshot a live UI), and is consulted before any Codex payload is shown. Use it whenever the user asks Codex to do something, in any language ("ask codex", "請 codex", "讓 Codex 跑"), instead of opening Codex in a terminal, tmux or a worktree manager (unless the user names that tool), even when earlier rounds ran that way. The host runs the companion script. Findings are never auto-fixed unless the user asked for a fix loop, a failed or never-invoked run is reported rather than replaced, and generated image files are shown. Default model is gpt-6.3-astra.
 ---
 
 ## Calling Codex
@@ -26,19 +26,19 @@ Every verb works on the git checkout of the shell's working directory, whatever 
 
 **The prompt.** Give the result, the context, the constraints, and a check that shows the work is done. Describe a review or a test as correctness work: what the program must do and which inputs to compare, not how to attack, break or bypass it. A content filter can stop a run midway, even on ordinary code, and the wording is the part you control. Read `references/prompting.md` before writing a prompt from scratch; filling in a brief the user or the project supplies does not need it.
 
-## No computer use
+## Computer use
 
-Codex cannot operate a live screen from here (click through an app or a web page, log in on a site, screenshot an app, a manual QA round). When the user asks for that, say so; do not run it on the CLI instead. For a mixed request, run the code part as a normal `task` and say the live-screen part was not done. A CLI run may list computer-use tools, but there they fail to launch apps or screenshot the wrong window: never accept UI results from it. Work *about* a UI (fix a component, write or run headless tests, fetch a URL) is ordinary `task` work.
+Codex can operate a live screen from an ordinary `task`: click through an app or a web page, fill in a form, screenshot an app, run a manual QA round. When the user asks for that, run it; do not refuse it or hand it back. Read `references/computer-use.md` first: Codex takes some UI actions only when the prompt names them, and the job shares the user's screen. It needs macOS with the ChatGPT desktop app installed. If Codex reports that it has no computer-use tool or that the tool failed, relay the exact error, and do not on your own present a result it got another way (a script, a headless browser) as the UI check; a fallback the user agreed to is fine, named as what it is. A fix followed by a click-through is one `task` when the code and the screen are on the same machine; otherwise run the UI part as its own `task` on the machine whose screen the user means. Work *about* a UI (fix a component, write or run headless tests, fetch a URL) needs no live screen.
 
 ## Launching and following a job
 
-A run that may not finish inside ten minutes (Claude Code's Bash ceiling; your host's may differ) uses the companion's own `--background` with `--json`; that is the tracked job. A foreground call killed at that ceiling (a SIGTERM) takes its run with it: the job is recorded as failed and its answer is lost. Run `status` to confirm and say so. A review relaunches with `--background`; a task may have edited files already, so check `git status` and tell the user before a relaunch repeats it.
+A run that may not finish inside ten minutes (Claude Code's Bash ceiling; your host's may differ) uses the companion's own `--background` with `--json`; that is the tracked job. A foreground call killed at that ceiling (a SIGTERM) takes its run with it: the job is recorded as failed and its answer is lost. Run `status` to confirm and say so. A review relaunches with `--background`; a task may have edited files or changed an app already, so check `git status` (and the app) and tell the user before a relaunch repeats it.
 
 ```bash
 node "${CLAUDE_SKILL_DIR}/scripts/codex-companion.mjs" task --background --json --prompt-file <file>
 ```
 
-Run the launch line in a tool call of its own and read its JSON whole. Its `next` field holds the exact command that waits for that job and saves its result to a file. In the same turn, run that command unchanged as **one background shell command** (one per job): a launch with nothing waiting on it finishes unnoticed, once for hours until the user asked. Then stop: your host tells you when that command exits, so add no `wait`, `sleep`, monitor script or file polling of your own. A job is stopped and recorded as failed after 3 hours; for a longer run, put a larger `CODEX_JOB_TIMEOUT_MS=<ms>` in front of the launch line, since it cannot be raised afterwards.
+Run the launch line in a tool call of its own and read its JSON whole. Its `next` field holds the exact command that waits for that job and saves its result to a file. In the same turn, run that command unchanged as **one background shell command** (one per job): a launch with nothing waiting on it finishes unnoticed, once for hours until the user asked. Then stop: your host tells you when that command exits, so add no `wait`, `sleep`, monitor script or file polling of your own. A job is interrupted and recorded as failed after 3 hours; for a longer run, put a larger `CODEX_JOB_TIMEOUT_MS=<ms>` in front of the launch line, since it cannot be raised afterwards.
 
 From a script tool (a REPL) it is still one shell command, started with the tool's background option; where there is none, give that one call a short timeout if your host then moves it to the background. Do not rebuild it as a loop in the script's language or leave it as a promise nobody awaits: it dies when the script returns, and has then reported a running job as failed.
 
@@ -68,5 +68,6 @@ The stdout is the answer. Relay it in the user's language, completely and faithf
 | Reference | Read it when |
 | --- | --- |
 | [references/prompting.md](references/prompting.md) | Writing a prompt from scratch, looking up a model, or re-reviewing a change that already had rounds. |
+| [references/computer-use.md](references/computer-use.md) | Codex will operate an app or a web page: what the prompt must authorize, what to tell the user, a run that stopped on a question, computer-use failures. |
 | [references/background-jobs.md](references/background-jobs.md) | A job failed, stalled, answered only `BLOCKED`, or cannot be found; a long job's check-in; a job on another machine. |
 | [references/delivery-paths.md](references/delivery-paths.md) | The user names an existing Codex conversation to continue, or wants a separate local Codex profile. |

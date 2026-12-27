@@ -4,7 +4,7 @@ Two skills, each a self-contained directory (`SKILL.md` plus the scripts it runs
 
 | Skill | How an agent reaches it | What it does |
 |---|---|---|
-| `codex` | ask for a Codex review, check, diagnosis, implementation or image; `/codex` in Claude Code | Delegates to OpenAI Codex (app-server) and tracks the job |
+| `codex` | ask for a Codex review, check, diagnosis, implementation or image, or for Codex to operate a real UI (macOS, needs the ChatGPT desktop app installed); `/codex` in Claude Code | Delegates to OpenAI Codex (app-server) and tracks the job |
 | `imagine` | ask for an image; `/imagine` in Claude Code | Generates one image on xAI Grok Imagine (`POST /v1/images/generations`, reusing the grok CLI's OAuth login read-only, or `XAI_API_KEY`) The file on disk is the receipt |
 
 ## Install
